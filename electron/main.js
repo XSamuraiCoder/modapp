@@ -1,5 +1,5 @@
 // Electron main process: owns app data, permission checks, and native services.
-const { app, BrowserWindow, Menu, clipboard, components } = require('electron');
+const { app, BrowserWindow, WebContentsView, Menu, clipboard, components } = require('electron');
 // `components` only exists on the castlabs Electron build (Widevine); it is undefined on stock Electron.
 const { ipcMain } = require('electron');
 const { dialog, Notification } = require('electron');
@@ -16,9 +16,16 @@ const pty = require('node-pty');
 const { createModFilesystem } = require('./mod-fs');
 const { createModManager, parseGithubUrl, parseZipUrl, downloadZipFile, downloadGithubZip, MOD_ID_PATTERN } = require('./mod-manager');
 
-// Dev runs keep all their data (settings, mod data, Chromium caches) in .dev-data next to the project, so they
-// don't share a folder with an installed copy of the app. Must happen before anything reads 'userData'.
-if (!app.isPackaged) app.setPath('userData', path.join(__dirname, '..', '.dev-data'));
+// Dev runs use the installed app's data folder (%APPDATA%\modapp: mod data, downloaded Widevine), so they
+// see your real library and settings. Chromium's own profile (GPU / shader / Dawn caches, HTTP and code
+// caches, cookies, localStorage, webview partitions) goes to .dev-data next to the project instead: Chromium
+// writes every GPU cache into that profile and has no switch to move them alone, and two copies sharing one
+// profile fight over its cache and database locks. So dev sign-ins stay separate from the installed app's.
+// Careful: dev code now reads and writes the installed app's mod-data. Must run before anything reads paths.
+if (!app.isPackaged) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'modapp'));
+  app.setPath('sessionData', path.join(__dirname, '..', '.dev-data'));
+}
 
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
@@ -163,7 +170,24 @@ function syncBundledMods() {
   }
 }
 
+// Mods that used to ship with modapp and were replaced are listed in mods/.retired.json. On launch they are
+// deleted from the mods folder (dev and installed builds alike), so an update doesn't leave the old copy
+// running next to its replacement. Their saved data in mod-data is left alone.
+function removeRetiredMods() {
+  const retired = readJson(path.join(isDev ? modsDir : bundledModsDir, '.retired.json'), []);
+  if (!Array.isArray(retired)) return;
+  for (const id of retired) {
+    if (typeof id !== 'string' || id === 'core') continue;
+    try {
+      if (fs.existsSync(path.join(modsDir, id, 'mod.json'))) modManager.remove(id);
+    } catch (error) {
+      console.warn(`[mods] could not remove retired mod '${id}': ${error.message}`);
+    }
+  }
+}
+
 syncBundledMods();
+removeRetiredMods();
 ensureRuntimeSettingsFiles();
 
 function readJson(filePath, fallback) {
@@ -241,9 +265,26 @@ ipcMain.handle('settings:write', (event, { modId, changes }) => {
 // change, the renderer is told which mods and reloads just those (see ModAPI.refreshMods), so you can edit
 // a mod and see the result without restarting. Config files and half-installed folders start with a dot and
 // never match a mod id, so the app's own bookkeeping doesn't trigger it.
+// Windows also reports a file as changed when something only reads it or touches its attributes (a search,
+// an antivirus scan, another tool), so the watchers below act only when a file's modified time moved on.
+const watchStartedAt = Date.now();
+const watchedModified = new Map(); // absolute path -> last modified time acted on
+// Editors' temporary and swap files (atomic saves write site.js.tmp.123 and rename it over site.js).
+const TEMP_FILE = /(?:\.tmp(?:\.[\w.-]*)?|~|\.sw[a-p])$|(?:^|[\\/])\.#/i;
+function fileReallyChanged(file) {
+  if (TEMP_FILE.test(file)) return false;
+  let stat;
+  try { stat = fs.statSync(file); } catch { return true; } // deleted or renamed: that is a change
+  if (!stat.isFile()) return false;
+  const previous = watchedModified.get(file) ?? watchStartedAt;
+  if (stat.mtimeMs <= previous) return false;
+  watchedModified.set(file, stat.mtimeMs);
+  return true;
+}
+
 let modWatcher = null;
 let modWatchTimer = null;
-const changedMods = new Set();
+const changedMods = new Map(); // mod id -> true while only .css files of that mod changed
 
 function stopModWatcher() {
   if (modWatcher) { try { modWatcher.close(); } catch { /* already closed */ } }
@@ -253,9 +294,22 @@ function stopModWatcher() {
 }
 
 function flushModChanges() {
-  const ids = [...changedMods];
+  const entries = [...changedMods];
   changedMods.clear();
-  if (ids.length && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('mods:files-changed', { ids });
+  if (!entries.length || !mainWindow || mainWindow.isDestroyed()) return;
+  // Only stylesheets changed: swap them in place, so the mod keeps its state.
+  const reload = [];
+  for (const [id, cssOnly] of entries) {
+    if (!cssOnly) { reload.push(id); continue; }
+    hotSwapStyles(`link[rel="stylesheet"][data-mod-id="${id}"]`).then((count) => {
+      if (count) devLog(`mods/${id}: styles swapped in place`);
+      else if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('mods:files-changed', { ids: [id] });
+    });
+  }
+  if (reload.length) {
+    devLog(`mods/${reload.join(', mods/')}: reloading`);
+    mainWindow.webContents.send('mods:files-changed', { ids: reload });
+  }
 }
 
 function startModWatcher() {
@@ -264,7 +318,9 @@ function startModWatcher() {
     modWatcher = fs.watch(modsDir, { recursive: true }, (_event, filename) => {
       const parts = String(filename || '').split(/[\\/]/);
       if (!MOD_ID_PATTERN.test(parts[0]) || parts.some((part) => part === 'node_modules' || part === '.git')) return;
-      changedMods.add(parts[0]);
+      if (!fileReallyChanged(path.join(modsDir, ...parts))) return;
+      const isCss = /\.css$/i.test(parts[parts.length - 1]);
+      changedMods.set(parts[0], (changedMods.get(parts[0]) ?? true) && isCss);
       clearTimeout(modWatchTimer);
       modWatchTimer = setTimeout(flushModChanges, 400); // an editor save or an install writes several files
     });
@@ -276,11 +332,122 @@ function startModWatcher() {
 }
 
 function applyDeveloperSettings(settings) {
-  if (settings && settings.devAutoRefreshMods === true) startModWatcher();
+  // npm run dev always watches mods, whatever the setting says.
+  if (liveReload || (settings && settings.devAutoRefreshMods === true)) startModWatcher();
   else stopModWatcher();
 }
 
 app.on('before-quit', stopModWatcher);
+
+// ---- Developer: live reload (npm run dev) ----
+// scripts/dev.js starts the app with MODAPP_LIVE_RELOAD=1 and restarts it when a main-process file in electron/
+// changes. Everything else is handled here, without a restart:
+//   public/**/*.css and mods/<id>/**/*.css       -> the stylesheet is swapped in place (no reload)
+//   public/** (html, js) and electron/preload.js -> the window reloads
+//   mods/<id>/** (anything else)                 -> just that mod is reloaded (the auto-refresh above)
+// On a restart the window keeps its size and position and reopens the same tab: dev.js asks the app to quit
+// with {type:'quit'}, the app answers with its state, and dev.js hands it to the next run in MODAPP_DEV_*.
+const liveReload = isDev && process.env.MODAPP_LIVE_RELOAD === '1';
+const publicDir = path.join(rootDir, 'public');
+const devWatchers = [];
+
+function devLog(message) {
+  if (liveReload) console.log(`[dev] ${message}`);
+}
+
+// Replaces each matching <link> with a fresh copy (new ?hot= stamp) and removes the old one once the new one
+// has loaded, so the page never flashes unstyled. Resolves to how many links were swapped.
+function hotSwapStyles(selector) {
+  if (!mainWindow || mainWindow.isDestroyed()) return Promise.resolve(0);
+  const code = `(() => {
+    const stamp = Date.now();
+    let count = 0;
+    document.querySelectorAll(${JSON.stringify(selector)}).forEach((old) => {
+      if (old.dataset.hotStale) return;
+      old.dataset.hotStale = '1';
+      const url = new URL(old.href);
+      url.searchParams.set('hot', stamp);
+      const next = old.cloneNode();
+      delete next.dataset.hotStale;
+      next.href = url.href;
+      next.onload = next.onerror = () => old.remove();
+      old.after(next);
+      count += 1;
+    });
+    return count;
+  })()`;
+  return mainWindow.webContents.executeJavaScript(code).catch(() => 0);
+}
+
+function reloadWindow(reason) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  devLog(`${reason}: reloading the window`);
+  mainWindow.webContents.reloadIgnoringCache();
+}
+
+function watchDev(dir, onChange) {
+  try {
+    const watcher = fs.watch(dir, { recursive: true }, (_event, filename) => {
+      if (!filename || !fileReallyChanged(path.join(dir, String(filename)))) return;
+      onChange(String(filename).replace(/\\/g, '/'));
+    });
+    watcher.on('error', (error) => console.warn(`[dev] stopped watching ${dir}: ${error.message}`));
+    devWatchers.push(watcher);
+  } catch (error) {
+    console.warn(`[dev] could not watch ${dir}: ${error.message}`);
+  }
+}
+
+function startLiveReload() {
+  if (!liveReload) return;
+  // public/: collect a burst of saves, then swap styles or reload.
+  const changedPublic = new Set();
+  let publicTimer = null;
+  const flushPublic = async () => {
+    const files = [...changedPublic];
+    changedPublic.clear();
+    const label = `public/${files.join(', public/')}`;
+    if (files.some((file) => !/\.css$/i.test(file))) { reloadWindow(label); return; }
+    let swapped = 0;
+    for (const file of files) swapped += await hotSwapStyles(`link[rel="stylesheet"][href*=${JSON.stringify(file)}]`);
+    if (swapped) devLog(`${label}: styles swapped in place`);
+    else reloadWindow(`${label} (not linked from the page)`);
+  };
+  watchDev(publicDir, (file) => {
+    changedPublic.add(file);
+    clearTimeout(publicTimer);
+    publicTimer = setTimeout(flushPublic, 150);
+  });
+  // The preload runs again on every page load, so a reload is enough for it.
+  let preloadTimer = null;
+  watchDev(__dirname, (file) => {
+    if (file !== 'preload.js') return;
+    clearTimeout(preloadTimer);
+    preloadTimer = setTimeout(() => reloadWindow('electron/preload.js'), 150);
+  });
+
+  process.on('message', async (message) => {
+    if (message?.type !== 'quit') return;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      let tab = '';
+      try { tab = String((await mainWindow.webContents.executeJavaScript('window.__modappActiveTab || ""')) || ''); } catch { /* page gone */ }
+      try { process.send?.({ type: 'state', bounds: mainWindow.getNormalBounds(), tab }); } catch { /* dev.js gone */ }
+    }
+    app.quit();
+  });
+  app.on('before-quit', () => { for (const watcher of devWatchers.splice(0)) { try { watcher.close(); } catch { /* closed */ } } });
+  devLog('live reload on: electron/ restarts the app, public/ reloads the window, mods/ reload just that mod, CSS swaps in place');
+}
+
+// Window bounds handed over by scripts/dev.js after a restart, if they still look sane.
+function devBounds() {
+  if (!liveReload || !process.env.MODAPP_DEV_BOUNDS) return {};
+  try {
+    const { x, y, width, height } = JSON.parse(process.env.MODAPP_DEV_BOUNDS);
+    if ([x, y, width, height].every(Number.isFinite) && width >= 400 && height >= 300) return { x, y, width, height };
+  } catch { /* ignore */ }
+  return {};
+}
 
 ipcMain.handle('mods:list', () => discoverMods());
 ipcMain.handle('mods:toggle', (event, { modId, id }) => {
@@ -567,13 +734,33 @@ function requireWebviewAccess(event, modId) {
   return callerModId;
 }
 
-ipcMain.handle('webview:create', (event, { modId, url }) => {
-  requireWebviewAccess(event, modId);
+// Webview sessions (partitions). A mod's webviews use its own session, persist:mod-<id>. The Browser's
+// session, persist:browser, holds the user's sign-ins, so only the Browser mod and mods with the
+// "webview.browser_session" permission may use it. webview:create records the partition it cleared, and
+// will-attach-webview refuses a <webview> on any partition nobody was cleared for, so setting the
+// partition attribute by hand no longer gets a mod into another mod's cookies.
+// Limit: all mods share one renderer, so once a partition is cleared any page script could attach to it.
+// This stops a mod from reaching a session nobody legitimately opened; it is not per-mod isolation.
+const BROWSER_PARTITION = 'persist:browser';
+const grantedPartitions = new Set();
+
+function resolveWebviewPartition(modId, requested) {
+  const own = `persist:mod-${modId}`;
+  if (requested === undefined || requested === null || requested === '' || requested === own) return own;
+  if (requested === BROWSER_PARTITION && (modId === 'browser' || modPermissions(modId).has('webview.browser_session'))) {
+    return BROWSER_PARTITION;
+  }
+  throw new Error(`mod '${modId}' may not use webview partition '${String(requested).slice(0, 80)}'`);
+}
+
+ipcMain.handle('webview:create', (event, { modId, url, partition }) => {
+  const callerModId = requireWebviewAccess(event, modId);
   let parsedUrl;
   try { parsedUrl = new URL(url); } catch { throw new Error(`invalid url (received ${typeof url}: ${String(typeof url === 'object' ? JSON.stringify(url) : url).slice(0, 120)})`); }
   if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
     throw new Error('only http(s) URLs can be opened in a mod webview');
   }
+  grantedPartitions.add(resolveWebviewPartition(callerModId, partition));
   return true;
 });
 
@@ -592,10 +779,147 @@ ipcMain.handle('webview:setBounds', (event, { modId }) => {
   return true;
 });
 
+// ============================================================
+// Embedded popups. When a page in a mod webview opens a real popup (window.open with
+// features: OAuth/login windows, payment dialogs, "pop out" players), Chromium wants a
+// separate OS window. Instead we let it create the window for real, so window.opener,
+// postMessage and window.close() keep working, but host its WebContents in a native
+// WebContentsView inside the app window. The renderer (public/js/popup-frame.js) draws
+// the frame (title bar, close button) and reports where the view's container is; the
+// view is positioned exactly over that container.
+// ============================================================
+const popupContents = new WeakSet();   // WebContents of embedded popups
+const popups = new Map();              // id -> { view, contents, opener, onOpenerGone }
+let nextPopupId = 1;
+
+// Popup blocking, like a normal browser: a page may only open a popup shortly after the user clicked or
+// typed in it, and only a few at a time, so a hostile page can't bury the app under popups.
+const POPUP_GESTURE_MS = 10000;
+const MAX_POPUPS_PER_OPENER = 3;
+const MAX_POPUPS_TOTAL = 8;
+const GESTURE_INPUT_TYPES = new Set(['mouseDown', 'mouseUp', 'keyDown', 'rawKeyDown', 'char', 'touchStart', 'touchEnd', 'gestureTap']);
+const lastGestureAt = new WeakMap();   // WebContents -> time of the last click / key press in it
+
+function trackUserGestures(contents) {
+  contents.on('input-event', (_event, input) => {
+    if (GESTURE_INPUT_TYPES.has(input?.type)) lastGestureAt.set(contents, Date.now());
+  });
+}
+
+// Why a popup from `opener` is refused right now, or null if it may open.
+function popupRefusal(opener) {
+  if (Date.now() - (lastGestureAt.get(opener) || 0) > POPUP_GESTURE_MS) return 'not opened from a click or key press';
+  if (popups.size >= MAX_POPUPS_TOTAL) return `${MAX_POPUPS_TOTAL} popups already open`;
+  let fromOpener = 0;
+  for (const popup of popups.values()) if (popup.opener === opener) fromOpener += 1;
+  if (fromOpener >= MAX_POPUPS_PER_OPENER) return `this page already has ${MAX_POPUPS_PER_OPENER} popups open`;
+  return null;
+}
+
+// The popup frames are drawn by the app page, so if that page reloads or crashes, the native views would
+// be left behind with no frame or close button. Close them all instead.
+function closeAllPopups() {
+  for (const id of [...popups.keys()]) closePopup(id);
+}
+
+function sendToApp(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
+}
+
+function closePopup(id) {
+  const popup = popups.get(id);
+  if (!popup) return;
+  popups.delete(id);
+  if (!popup.opener.isDestroyed()) popup.opener.removeListener('destroyed', popup.onOpenerGone);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try { mainWindow.contentView.removeChildView(popup.view); } catch { /* window already torn down */ }
+  }
+  if (!popup.contents.isDestroyed()) popup.contents.close();
+  sendToApp('popup:closed', { id });
+}
+
+function embedPopup(opener, options, url) {
+  const contents = options.webContents;
+  popupContents.add(contents);
+  const view = new WebContentsView({ webContents: contents });
+  view.setBackgroundColor('#ffffff');
+  view.setBounds({ x: 0, y: 0, width: 0, height: 0 }); // hidden until the renderer reports its frame
+  mainWindow.contentView.addChildView(view);
+
+  const id = nextPopupId++;
+  const onOpenerGone = () => closePopup(id);
+  popups.set(id, { view, contents, opener, onOpenerGone });
+  setupGuestContents(contents);
+
+  const info = () => (contents.isDestroyed() ? null : { id, url: contents.getURL(), title: contents.getTitle() });
+  const update = () => { const data = info(); if (data) sendToApp('popup:updated', data); };
+  contents.on('page-title-updated', update);
+  contents.on('did-navigate', update);
+  contents.on('did-navigate-in-page', update);
+  // The page called window.close(), or the renderer crashed: drop the frame.
+  contents.once('destroyed', () => closePopup(id));
+  contents.on('render-process-gone', () => closePopup(id));
+  // Like a normal popup, it goes away with the page that opened it.
+  opener.once('destroyed', onOpenerGone);
+
+  sendToApp('popup:opened', {
+    id,
+    url,
+    title: '',
+    width: Number(options.width) || 0,
+    height: Number(options.height) || 0,
+    openerUrl: opener.isDestroyed() ? '' : opener.getURL(),
+  });
+  return contents;
+}
+
+// Only the app's own page may drive popup frames.
+function requireAppWindow(event) {
+  if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('popup frames are managed by the app window only');
+}
+
+ipcMain.handle('popup:setBounds', (event, { id, x, y, width, height, visible }) => {
+  requireAppWindow(event);
+  const popup = popups.get(id);
+  if (!popup) return false;
+  const zoom = mainWindow.webContents.getZoomFactor() || 1;
+  const n = (v) => Math.max(0, Math.round((Number(v) || 0) * zoom));
+  popup.view.setBounds(visible === false
+    ? { x: 0, y: 0, width: 0, height: 0 }
+    : { x: n(x), y: n(y), width: n(width), height: n(height) });
+  return true;
+});
+
+ipcMain.handle('popup:close', (event, { id }) => {
+  requireAppWindow(event);
+  closePopup(id);
+  return true;
+});
+
+ipcMain.handle('popup:focus', (event, { id }) => {
+  requireAppWindow(event);
+  const popup = popups.get(id);
+  if (!popup) return false;
+  // Re-adding moves the view to the top of the native stack.
+  mainWindow.contentView.addChildView(popup.view);
+  popup.contents.focus();
+  return true;
+});
+
+ipcMain.handle('popup:reload', (event, { id }) => {
+  requireAppWindow(event);
+  popups.get(id)?.contents.reload();
+  return true;
+});
+
 function createWindow() {
+  // After a live-reload restart, come back where the window was, without stealing focus from the editor.
+  const quietRestart = liveReload && process.env.MODAPP_DEV_RESTART === '1';
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 900,
+    ...devBounds(),
+    show: !quietRestart,
     title: 'modapp',
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
@@ -606,9 +930,18 @@ function createWindow() {
     }
   });
 
-  mainWindow.loadFile(path.join(__dirname, '..', 'public', 'index.html'));
+  if (quietRestart) mainWindow.once('ready-to-show', () => mainWindow?.showInactive());
+
+  // ?dev=live lets the page remember its open tab; ?tab= is the tab that was open before a restart.
+  mainWindow.loadFile(path.join(__dirname, '..', 'public', 'index.html'),
+    liveReload ? { query: { dev: 'live', tab: process.env.MODAPP_DEV_TAB || '' } } : undefined);
+
+  // Popup frames live in the app page; a reload or crash there would orphan the native popup views.
+  mainWindow.webContents.on('did-navigate', closeAllPopups);
+  mainWindow.webContents.on('render-process-gone', closeAllPopups);
 
   mainWindow.on('closed', () => {
+    popups.clear();
     mainWindow = null;
   });
 }
@@ -630,7 +963,7 @@ function desktopUserAgent() {
 function attachContextMenu(contents) {
   contents.on('context-menu', (_event, params) => {
     const { editFlags } = params;
-    const isWebview = contents.getType() === 'webview';
+    const isWebview = contents.getType() === 'webview' || popupContents.has(contents);
     const items = [];
 
     if (params.linkURL) {
@@ -678,16 +1011,32 @@ app.on('web-contents-created', (_event, contents) => {
       webPreferences.contextIsolation = true;
       webPreferences.webSecurity = true;
       webPreferences.allowRunningInsecureContent = false;
-      if (!/^https?:/i.test(String(params.src || ''))) event.preventDefault();
+      if (!/^https?:/i.test(String(params.src || ''))) { event.preventDefault(); return; }
+      // Only sessions webview:create cleared (see resolveWebviewPartition). An empty partition would be the
+      // app window's own session, which is never handed out.
+      const partition = String(params.partition || '');
+      if (!grantedPartitions.has(partition)) {
+        console.warn(`[webview] blocked a webview on partition '${partition.slice(0, 80)}': no mod was cleared to use it`);
+        event.preventDefault();
+      }
     });
+    // Embedded popups also report as 'window' and are only marked after this runs, so these checks are
+    // made when the event fires; embedPopup installs the popup's own window-open handler over this one.
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
     contents.on('will-navigate', (event, url) => {
+      if (popupContents.has(contents)) return;
       if (url !== contents.getURL()) event.preventDefault();
     });
     return;
   }
   if (contents.getType() !== 'webview') return;
+  setupGuestContents(contents);
+});
+
+// Rules shared by mod webviews and the popups they open.
+function setupGuestContents(contents) {
   contents.setUserAgent(desktopUserAgent());
+  trackUserGestures(contents);
 
   // Debug aid: PowerShell> $env:MODAPP_DEBUG_WEBVIEW=1; npm start
   // Prints webview errors, DRM/licence requests and failed HTTP requests to this terminal.
@@ -713,13 +1062,26 @@ app.on('web-contents-created', (_event, contents) => {
   contents.on('will-navigate', httpOnly);
   contents.on('will-redirect', httpOnly);
 
-  // Pages that try to open a new window (target=_blank, window.open, login popups) would otherwise be
-  // blocked silently. Load those URLs in the same webview instead.
-  contents.setWindowOpenHandler(({ url }) => {
+  // New windows. Real popups (window.open with a size, login/OAuth windows) are embedded in a frame
+  // inside the app so the page that opened them can still talk to them. Plain new tabs (target=_blank,
+  // middle click) load in the same view, as before.
+  contents.setWindowOpenHandler(({ url, disposition }) => {
+    if (!/^https?:/i.test(url) && url !== 'about:blank') return { action: 'deny' };
+    if (disposition === 'new-window' && mainWindow && !mainWindow.isDestroyed()) {
+      const refusal = popupRefusal(contents);
+      if (refusal) {
+        console.warn(`[popup] blocked a popup to ${url.slice(0, 120)}: ${refusal}`);
+        return { action: 'deny' };
+      }
+      return {
+        action: 'allow',
+        createWindow: (options) => embedPopup(contents, options, url),
+      };
+    }
     if (/^https?:/i.test(url)) contents.loadURL(url);
     return { action: 'deny' };
   });
-});
+}
 
 app.whenReady().then(async () => {
   // `app.components` (the Chromium component updater used to load an
@@ -759,6 +1121,7 @@ app.whenReady().then(async () => {
     ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }])
     : null);
   createWindow();
+  startLiveReload();
   applyDeveloperSettings({ ...defaultSettings, ...readJson(settingsPath, {}) });
 });
 

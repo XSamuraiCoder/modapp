@@ -92,13 +92,15 @@ window.MOD_MANIFESTS = [
     "enabled": true
   },
   {
-    "name": "Music Player",
-    "version": "1.0.0",
+    "name": "Music",
+    "version": "2.0.0",
     "author": "modapp",
-    "description": "Import and play local music and video files in the app.",
+    "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), Spotify downloads through spotDL, and streaming services signed in with the Browser's session.",
     "enabledByDefault": true,
     "apis": [
-      "api.js"
+      "vendor/jsmediatags.min.js",
+      "tags.js",
+      "streaming.js"
     ],
     "styles": [
       "style.css"
@@ -113,9 +115,13 @@ window.MOD_MANIFESTS = [
       "fs.read_dir",
       "fs.move",
       "fs.remove",
-      "webview.access"
+      "webview.access",
+      "webview.browser_session",
+      "shell.run",
+      "pty.access",
+      "dialog.pick"
     ],
-    "id": "music-player",
+    "id": "music",
     "core": false,
     "enabled": true
   },

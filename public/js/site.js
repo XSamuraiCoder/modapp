@@ -31,6 +31,26 @@
 
   let activeTabId = null;
   const openWidgets = new Map();
+
+  // npm run dev (?dev=live): keep the open tab across window reloads and app restarts. The tab is saved in
+  // localStorage on every switch. ?tab= (the tab main saw open before a restart) is only a fallback: it stays
+  // in the address across later reloads, so it would otherwise win over newer switches.
+  const devParams = new URLSearchParams(location.search);
+  const liveReload = devParams.get('dev') === 'live';
+  const DEV_TAB_KEY = 'modapp.dev.lastTab';
+  let devStartTab = null;
+  if (liveReload) {
+    try { devStartTab = localStorage.getItem(DEV_TAB_KEY); } catch { /* storage unavailable */ }
+    devStartTab = devStartTab || devParams.get('tab') || null;
+  }
+  // Every mod has loaded: if the remembered tab never appeared (its mod was removed), stop waiting for it.
+  document.addEventListener('mods:ready', () => { devStartTab = null; });
+  function rememberDevTab(id) {
+    window.__modappActiveTab = id; // read by main when dev.js restarts the app
+    // While waiting for the remembered tab to register, the first tab opens briefly: don't save that one.
+    if (!liveReload || (devStartTab && id !== devStartTab)) return;
+    try { localStorage.setItem(DEV_TAB_KEY, id); } catch { /* storage unavailable */ }
+  }
   const tabViews = new Map();   // id -> view element
   const viewReady = new Map();  // id -> promise (render + activate hooks finished)
   let activationToken = 0;      // bumped on every tab click; only the latest may touch the display
@@ -120,7 +140,7 @@
       label.textContent = tab.label;
       btn.appendChild(label);
 
-      btn.addEventListener('click', () => activateTab(tab.id));
+      btn.addEventListener('click', () => { devStartTab = null; activateTab(tab.id); });
       tabNav.appendChild(btn);
     }
   }
@@ -309,6 +329,7 @@
   async function activateTab(id) {
     const token = ++activationToken;
     activeTabId = id;
+    rememberDevTab(id);
 
     // Full-bleed is whatever the tab asked for at registration (or its
     // overrider asked for) -- the shell keeps no list of mods.
@@ -354,9 +375,18 @@
     buildNav();
     if (shouldAutoActivate) {
       const tabs = window.ModAPI._tabs;
-      const target = (reopenTabId && tabs.get(reopenTabId)) || [...tabs.values()][0];
+      const target = (reopenTabId && tabs.get(reopenTabId))
+        || (devStartTab && tabs.get(devStartTab))
+        || [...tabs.values()][0];
       reopenTabId = null;
       if (target) activateTab(target.id);
+    }
+    // Live reload: mods register their tabs one by one, so the first tab opens before the remembered one
+    // exists. Switch to it when it shows up, unless a tab was clicked meanwhile.
+    if (devStartTab && activeTabId !== devStartTab && window.ModAPI._tabs.get(devStartTab)) activateTab(devStartTab);
+    if (devStartTab && activeTabId === devStartTab) {
+      devStartTab = null;
+      window.__modappDevTabRestored = true; // the core mod's "default tab" setting then leaves it alone
     }
   });
 

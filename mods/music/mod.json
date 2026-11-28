@@ -1,0 +1,31 @@
+{
+  "name": "Music",
+  "version": "2.0.0",
+  "author": "modapp",
+  "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), Spotify downloads through spotDL, and streaming services signed in with the Browser's session.",
+  "enabledByDefault": true,
+  "apis": [
+    "vendor/jsmediatags.min.js",
+    "tags.js",
+    "streaming.js"
+  ],
+  "styles": [
+    "style.css"
+  ],
+  "scripts": [
+    "script.js"
+  ],
+  "permissions": [
+    "fs.ensure_dir",
+    "fs.read",
+    "fs.write",
+    "fs.read_dir",
+    "fs.move",
+    "fs.remove",
+    "webview.access",
+    "webview.browser_session",
+    "shell.run",
+    "pty.access",
+    "dialog.pick"
+  ]
+}

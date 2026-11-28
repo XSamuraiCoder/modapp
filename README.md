@@ -1,6 +1,6 @@
 # modapp
 
-**v2.2.0** · Publisher: Akhilesh Gollapudi · [github.com/coolprojects123/modapp](https://github.com/coolprojects123/modapp)
+**v3.5.0** · Publisher: Akhilesh Gollapudi · [github.com/coolprojects123/modapp](https://github.com/coolprojects123/modapp)
 
 A lightweight desktop app where the bare engine is genuinely bare — a topbar
 and blank space, nothing else — and everything visible comes from mods. The
@@ -37,6 +37,29 @@ Build installers with `npm run build:windows` or `npm run build:linux`.
 The app copies shipped mods into Electron's writable `userData/mods` directory
 on first launch. Each mod gets a private `userData/mod-data/<mod-id>` folder.
 Imported music stays on the local machine.
+
+### Development: live reload
+
+```sh
+npm run dev
+```
+
+Runs the app from the source tree and updates it as you save, like `tauri dev`:
+
+| You change | What happens |
+|---|---|
+| `electron/*.js` (main process) | the app restarts; the window keeps its size, position and open tab, and doesn't steal focus |
+| `electron/preload.js` | the window reloads |
+| any `.css` in `public/` or `mods/<id>/` | the stylesheet is swapped in place, nothing reloads |
+| other files in `public/` (HTML, JS) | the window reloads |
+| other files in `mods/<id>/` | only that mod is reloaded; other tabs, music and terminals keep running |
+
+Each update prints a `[dev] …` line in the terminal. If a saved main-process file crashes the app on start,
+`npm run dev` waits for the next save instead of quitting. Close the window or press Ctrl+C to stop.
+Extra arguments go to Electron: `npm run dev -- --some-electron-flag`.
+The dev window also opens a DevTools debugging port on `127.0.0.1:9222` (this machine only), so debuggers,
+test scripts or Claude can drive the window you're already using instead of starting another copy.
+Use `npm run dev -- --remote-debugging-port=<n>` for another port, or `=0` to turn it off.
 
 ## Core mod
 
@@ -144,6 +167,7 @@ the calling mod's manifest; a disabled mod gets no capabilities.
 | --- | --- |
 | `fs.read`, `fs.write`, `fs.read_dir`, `fs.ensure_dir`, `fs.remove`, `fs.move` | corresponding filesystem access outside the mod's own data folder |
 | `webview.access` | create / show / hide / close contained Electron `<webview>` elements (`http(s)` URLs only) |
+| `webview.browser_session` | use the Browser mod's session (`persist:browser`, its sign-ins) for a webview, via `ModAPI.native.webview.authorize(id, url, { partition: 'persist:browser' })`; without it a mod's webviews must use `persist:mod-<id>` |
 | `settings.read`, `settings.write` | read / write site settings (used by the Core mod) |
 | `mods.toggle` | enable or disable mods (used by the Core mod) |
 | `shell.run` | run a bounded shell command from the mod's private data folder |

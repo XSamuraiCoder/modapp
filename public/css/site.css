@@ -355,3 +355,64 @@ pre { padding: 14px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
   0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 0 18px -2px var(--accent); }
   50% { box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 0 26px 2px var(--accent); }
 }
+/* ---------------- embedded popup frames (js/popup-frame.js) ---------------- */
+/* The popup page is a native view placed over .popup-body by the main process. */
+.popup-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+}
+.popup-layer.has-popups { background: rgba(0, 0, 0, 0.35); pointer-events: auto; }
+.popup-layer.is-hidden { visibility: hidden; }
+.popup-frame {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  opacity: 0.85;
+}
+.popup-frame.is-front { opacity: 1; border-color: var(--accent); }
+.popup-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  flex: none;
+  padding: 0 6px 0 12px;
+  cursor: grab;
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+}
+.popup-bar:active { cursor: grabbing; }
+.popup-lock { color: var(--muted); }
+.popup-text { flex: 1; min-width: 0; line-height: 1.2; }
+.popup-title, .popup-host { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.popup-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.popup-host { font-size: 11px; color: var(--muted); }
+.popup-actions { display: flex; gap: 2px; }
+.popup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.popup-btn:hover { background: var(--panel-2); color: var(--text); }
+.popup-btn:last-child:hover { color: var(--danger); }
+.popup-body { flex: 1; min-height: 0; background: #fff; }
+.popup-grip {
+  flex: none;
+  height: 10px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 0 calc(100% - 10px), var(--border) calc(100% - 10px) 100%);
+}

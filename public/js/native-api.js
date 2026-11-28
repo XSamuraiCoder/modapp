@@ -139,14 +139,18 @@
   }
   const webview = {
     // Permission gate only, for mods that build their own <webview> element (e.g. the browser mod).
-    authorize(instance, url) {
+    // `partition` is the session the mod's <webview> will use: omit it for the mod's own
+    // (persist:mod-<id>); 'persist:browser' needs the "webview.browser_session" permission. main.js refuses
+    // to attach a <webview> on a partition that was never authorized.
+    authorize(instance, url, { partition } = {}) {
       try {
         assertId('webview instance', instance);
         assertWebUrl(url);
+        if (partition !== undefined && typeof partition !== 'string') throw new Error('webview partition must be a string');
       } catch (error) {
         return Promise.reject(error);
       }
-      return call((api) => api.webview.create({ instance, url }));
+      return call((api) => api.webview.create({ instance, url, partition }));
     },
     async create(instance, arg1, arg2, arg3, arg4, arg5, arg6) {
       const modId = requireCaller();
@@ -163,8 +167,11 @@
       const element = document.createElement('webview');
       element.className = 'mod-native-webview';
       element.setAttribute('partition', `persist:mod-${modId}`);
-      // No nodeintegration / allowpopups / contextisolation attributes: Electron treats them as boolean
+      // No nodeintegration / contextisolation attributes: Electron treats them as boolean
       // attributes, so their mere presence turns them ON. main.js's will-attach-webview locks them down.
+      // allowpopups only lets window.open reach main.js, whose window-open handler embeds real popups
+      // in an in-app frame (public/js/popup-frame.js) and loads new tabs in place.
+      element.setAttribute('allowpopups', '');
       element.src = url;
       container.classList.add('mod-native-webview-host');
       container.appendChild(element);

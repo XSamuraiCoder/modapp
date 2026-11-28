@@ -913,7 +913,8 @@ document.addEventListener('mods:ready', async () => {
     const s = await loadSettings();
     ModAPI.setIdentity({ title: s.siteTitle, icon: s.siteIcon });
     applySettingsToShell(s);
-    if (s.defaultTab) {
+    // npm run dev reopens the tab you were on after a reload or restart; don't jump away from it.
+    if (s.defaultTab && !window.__modappDevTabRestored) {
       const btn = document.querySelector(`.tab[data-id="${CSS.escape(s.defaultTab)}"]`);
       if (btn) btn.click();
     }
