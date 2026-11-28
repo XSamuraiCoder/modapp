@@ -835,15 +835,33 @@ function closePopup(id) {
     try { mainWindow.contentView.removeChildView(popup.view); } catch { /* window already torn down */ }
   }
   if (!popup.contents.isDestroyed()) popup.contents.close();
+  // Last popup gone: the app page may be throttled again when it's really in the background.
+  if (!popups.size && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setBackgroundThrottling(true);
   sendToApp('popup:closed', { id });
 }
 
+// `options.webContents` is the window Chromium already created for window.open. Without it (a sign-in
+// page we moved out of the tab, see redirectSignInToPopup), a new view is made in the opener's session.
 function embedPopup(opener, options, url) {
-  const contents = options.webContents;
-  popupContents.add(contents);
-  const view = new WebContentsView({ webContents: contents });
+  let view;
+  let contents;
+  if (options.webContents) {
+    contents = options.webContents;
+    popupContents.add(contents);
+    view = new WebContentsView({ webContents: contents });
+  } else {
+    view = new WebContentsView({
+      webPreferences: { session: opener.session, nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true },
+    });
+    contents = view.webContents;
+    popupContents.add(contents);
+  }
   view.setBackgroundColor('#ffffff');
   view.setBounds({ x: 0, y: 0, width: 0, height: 0 }); // hidden until the renderer reports its frame
+  // Adding a native view on top makes Electron mark the app page as hidden: it stops painting and its
+  // animation frames stop, so neither the popup frame nor the popup's position (sent from a frame
+  // callback in popup-frame.js) would ever show. Keep the page "visible" while any popup is open.
+  mainWindow.webContents.setBackgroundThrottling(false);
   mainWindow.contentView.addChildView(view);
 
   const id = nextPopupId++;
@@ -870,7 +888,53 @@ function embedPopup(opener, options, url) {
     height: Number(options.height) || 0,
     openerUrl: opener.isDestroyed() ? '' : opener.getURL(),
   });
+  if (!options.webContents) contents.loadURL(url).catch(() => { /* aborted or replaced by a redirect */ });
   return contents;
+}
+
+// Many sites sign in by sending the whole tab to the identity provider (YouTube -> accounts.google.com
+// with ?continue=back), not with window.open. When that happens after a click, the sign-in opens in a
+// popup instead and the page stays put. Once the popup is back on the site that asked (sign-in done,
+// cookies set in the shared session), the popup closes and the tab loads where it landed.
+function siteOf(url) {
+  let host;
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return ''; }
+  const labels = host.split('.');
+  const shortSecondLevel = ['co', 'com', 'org', 'net', 'ac', 'gov', 'edu', 'ne', 'or'];
+  const n = labels.length >= 3 && labels[labels.length - 1].length === 2 && shortSecondLevel.includes(labels[labels.length - 2]) ? 3 : 2;
+  return labels.slice(-n).join('.');
+}
+
+function redirectSignInToPopup(opener, url, returnUrl) {
+  const popupContentsForSignIn = embedPopup(opener, { width: 500, height: 680 }, url);
+  const openerSite = siteOf(returnUrl);
+  let reachedSite = false;
+  let handedBack = false;
+
+  const popupId = () => [...popups.entries()].find(([, p]) => p.contents === popupContentsForSignIn)?.[0];
+  const handBack = () => {
+    if (handedBack || popupContentsForSignIn.isDestroyed()) return;
+    handedBack = true;
+    const landed = popupContentsForSignIn.getURL();
+    const target = landed && !isSignInUrl(landed) && siteOf(landed) === openerSite ? landed : returnUrl;
+    if (!opener.isDestroyed()) opener.loadURL(target).catch(() => {});
+    const id = popupId();
+    if (id !== undefined) closePopup(id);
+  };
+
+  popupContentsForSignIn.on('did-navigate', (_event, landedUrl) => {
+    if (siteOf(landedUrl) !== openerSite) return;
+    reachedSite = true;
+    if (isSignInUrl(landedUrl)) return; // still a step of the sign-in (e.g. youtube.com/signin), wait for the next page
+    // Let the landing page finish (it may redirect once more), then hand it to the tab.
+    const settle = () => setTimeout(handBack, 400);
+    if (popupContentsForSignIn.isLoading()) popupContentsForSignIn.once('did-stop-loading', settle);
+    else settle();
+  });
+  // Closed by hand after getting back to the site: the session is signed in, so refresh the tab.
+  popupContentsForSignIn.once('destroyed', () => {
+    if (!handedBack && reachedSite && !opener.isDestroyed()) opener.reload();
+  });
 }
 
 // Only the app's own page may drive popup frames.
@@ -959,6 +1023,56 @@ function desktopUserAgent() {
   return `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 }
 
+// ---- Google sign-in ----
+// Google refuses to sign in from embedded Chromium ("This browser or app may not be secure"): it reads the
+// browser's identity from the user agent and the Client Hints brand list (Sec-CH-UA, navigator.userAgentData),
+// which in Electron says "Chromium" without "Google Chrome". Firefox is allowed and sends no Client Hints, so
+// on Google's sign-in host only, web views identify as a current Firefox: Firefox user agent, no Sec-CH-UA*
+// headers. Everything else on the web still sees the normal desktop Chrome identity above.
+// Google may change its checks at any time; if sign-in stops working, this is the place to look.
+const GOOGLE_SIGN_IN_HOSTS = ['accounts.google.com'];
+
+function isGoogleSignIn(url) {
+  try { return GOOGLE_SIGN_IN_HOSTS.includes(new URL(url).hostname.toLowerCase()); } catch { return false; }
+}
+
+// A current Firefox version, worked out from the date (Firefox ships every 4 weeks; 133 was 2024-11-26),
+// one behind to never claim a release that doesn't exist yet.
+function firefoxUserAgent() {
+  const releases = Math.floor((Date.now() - Date.UTC(2024, 10, 26)) / (28 * 24 * 3600 * 1000));
+  const version = Math.max(133, 133 + releases - 1);
+  const os = process.platform === 'win32' ? 'Windows NT 10.0; Win64; x64'
+    : process.platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10.15'
+    : 'X11; Linux x86_64';
+  return `Mozilla/5.0 (${os}; rv:${version}.0) Gecko/20100101 Firefox/${version}.0`;
+}
+
+const googleSignInSessions = new WeakSet();
+function useFirefoxIdentityForGoogleSignIn(contents) {
+  const ses = contents.session;
+  if (!googleSignInSessions.has(ses)) {
+    googleSignInSessions.add(ses);
+    const urls = GOOGLE_SIGN_IN_HOSTS.map((host) => `https://${host}/*`);
+    ses.webRequest.onBeforeSendHeaders({ urls }, (details, callback) => {
+      const requestHeaders = {};
+      for (const [name, value] of Object.entries(details.requestHeaders)) {
+        if (/^sec-ch-ua/i.test(name)) continue;
+        requestHeaders[name] = value;
+      }
+      for (const name of Object.keys(requestHeaders)) if (/^user-agent$/i.test(name)) delete requestHeaders[name];
+      requestHeaders['User-Agent'] = firefoxUserAgent();
+      callback({ requestHeaders });
+    });
+  }
+  // The page's own navigator.userAgent follows the tab: Firefox while it's on Google's sign-in, Chrome elsewhere.
+  contents.on('did-start-navigation', (_event, details) => {
+    if (details.isMainFrame === false || details.isSameDocument) return;
+    const google = isGoogleSignIn(details.url);
+    const wanted = google ? firefoxUserAgent() : desktopUserAgent();
+    if (contents.getUserAgent() !== wanted) contents.setUserAgent(wanted);
+  });
+}
+
 // Right-click menu for the app window and every webview, in place of the menu bar.
 function attachContextMenu(contents) {
   contents.on('context-menu', (_event, params) => {
@@ -1033,9 +1147,38 @@ app.on('web-contents-created', (_event, contents) => {
   setupGuestContents(contents);
 });
 
+// Sign-in pages: identity providers' own hosts, and any address whose path says it's a login/OAuth step.
+// These open as popups even when the page asked for a plain new tab, because sign-in flows rely on the
+// opener (window.opener / postMessage) to hand the result back.
+const SIGN_IN_HOSTS = [
+  'accounts.google.com', 'appleid.apple.com', 'idmsa.apple.com',
+  'login.microsoftonline.com', 'login.microsoft.com', 'login.live.com', 'account.live.com',
+  'login.yahoo.com', 'accounts.spotify.com', 'id.twitch.tv', 'accounts.firefox.com',
+  'oauth.vk.com', 'access.line.me', 'auth.atlassian.com',
+];
+const SIGN_IN_HOST_SUFFIXES = ['.okta.com', '.auth0.com', '.onelogin.com', '.b2clogin.com'];
+const SIGN_IN_SUBDOMAINS = ['accounts', 'account', 'login', 'signin', 'auth', 'sso', 'oauth', 'identity', 'id'];
+// A whole path segment (lowercase, as sign-in endpoints are), optionally with a file extension:
+// /login, /oauth2/authorize, /dialog/oauth, /signin/v2. Words inside titles (/how-to-login) don't count.
+const SIGN_IN_SEGMENT = /^(oauth2?|openid|openid-connect|sso|saml2?|authorize|signin|sign-in|sign_in|login|log-in|logon|auth)(\.[a-z]+)?$/;
+
+function isSignInUrl(url) {
+  let parsed;
+  try { parsed = new URL(url); } catch { return false; }
+  if (!/^https?:$/.test(parsed.protocol)) return false;
+  const host = parsed.hostname.toLowerCase();
+  if (SIGN_IN_HOSTS.includes(host) || SIGN_IN_HOST_SUFFIXES.some((s) => host.endsWith(s))) return true;
+  // accounts.youtube.com, login.example.com, auth.example.com, ...
+  if (host.split('.').length >= 3 && SIGN_IN_SUBDOMAINS.includes(host.split('.')[0])) return true;
+  if (parsed.pathname.split('/').some((segment) => SIGN_IN_SEGMENT.test(segment))) return true;
+  // OAuth requests carry these in the query whatever the path is.
+  return ['client_id', 'redirect_uri', 'response_type'].filter((key) => parsed.searchParams.has(key)).length >= 2;
+}
+
 // Rules shared by mod webviews and the popups they open.
 function setupGuestContents(contents) {
   contents.setUserAgent(desktopUserAgent());
+  useFirefoxIdentityForGoogleSignIn(contents);
   trackUserGestures(contents);
 
   // Debug aid: PowerShell> $env:MODAPP_DEBUG_WEBVIEW=1; npm start
@@ -1060,14 +1203,28 @@ function setupGuestContents(contents) {
   // Webviews only ever show http(s) pages.
   const httpOnly = (event, url) => { if (!/^https?:/i.test(url)) event.preventDefault(); };
   contents.on('will-navigate', httpOnly);
+
+  // A click that sends this page to another site's sign-in page: show that in a popup instead.
+  contents.on('will-navigate', (event, url) => {
+    if (event.defaultPrevented || popupContents.has(contents) || !mainWindow || mainWindow.isDestroyed()) return;
+    const from = contents.getURL();
+    if (!/^https?:/i.test(from) || isSignInUrl(from) || !isSignInUrl(url)) return;
+    if (siteOf(url) === siteOf(from)) return; // the site's own login page: nothing to hand back
+    const refusal = popupRefusal(contents);
+    if (refusal) return; // no click (an automatic redirect) or too many popups: let it navigate as usual
+    event.preventDefault();
+    redirectSignInToPopup(contents, url, from);
+  });
   contents.on('will-redirect', httpOnly);
 
-  // New windows. Real popups (window.open with a size, login/OAuth windows) are embedded in a frame
-  // inside the app so the page that opened them can still talk to them. Plain new tabs (target=_blank,
-  // middle click) load in the same view, as before.
+  // New windows. Real popups (window.open with a size), sign-in pages (however they were opened) and
+  // script-made blank windows are embedded in a frame inside the app, so the page that opened them can
+  // still talk to them and finish signing you in. Plain new tabs (target=_blank, middle click) of
+  // ordinary pages load in the same view, as before.
   contents.setWindowOpenHandler(({ url, disposition }) => {
     if (!/^https?:/i.test(url) && url !== 'about:blank') return { action: 'deny' };
-    if (disposition === 'new-window' && mainWindow && !mainWindow.isDestroyed()) {
+    const asPopup = disposition === 'new-window' || url === 'about:blank' || isSignInUrl(url);
+    if (asPopup && mainWindow && !mainWindow.isDestroyed()) {
       const refusal = popupRefusal(contents);
       if (refusal) {
         console.warn(`[popup] blocked a popup to ${url.slice(0, 120)}: ${refusal}`);
