@@ -1,21 +1,25 @@
 {
   "name": "IDE",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "modapp",
-  "description": "A lightweight code workspace with a native terminal.",
+  "description": "A VS Code-style code editor (Monaco, bundled offline) with explorer, search, Git, terminal, and declarative .vsix themes, icon themes, snippets and languages.",
   "enabledByDefault": true,
-  "apis": [
-    "api.js"
-  ],
+  "apis": [],
   "styles": [
     "style.css"
   ],
   "scripts": [
-    "script.js"
+    "ide-core.js",
+    "vsix.js",
+    "ide-views.js",
+    "ide.js"
   ],
   "permissions": [
-    "shell.run",
+    "workspace.access",
     "pty.access",
-    "dialog.pick"
+    "fs.read",
+    "fs.write",
+    "fs.ensure_dir",
+    "fs.remove"
   ]
 }

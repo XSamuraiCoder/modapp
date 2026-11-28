@@ -97,7 +97,8 @@
 
   const pty = {
     shells: () => call((api) => api.pty.listShells()),
-    async open({ shell: shellId, cols, rows, cwd, onData, onExit } = {}) {
+    // workspace: { id, path } starts the terminal inside a folder granted to this mod ("workspace.access").
+    async open({ shell: shellId, cols, rows, cwd, workspace, onData, onExit } = {}) {
       // Bound once, so close() later still acts as the mod that opened the terminal.
       const api = bridge.forMod(requireCaller()).pty;
       const random = new Uint8Array(16);
@@ -105,7 +106,7 @@
       const session = Array.from(random, (byte) => byte.toString(16).padStart(2, '0')).join('');
       const listenerId = api.listen(session, onData, onExit);
       try {
-        const label = await api.spawn({ session, shellId: shellId || null, cols, rows, cwd: cwd || null });
+        const label = await api.spawn({ session, shellId: shellId || null, cols, rows, cwd: cwd || null, workspace: workspace || null });
         return {
           session,
           label,
@@ -212,7 +213,47 @@
     },
   };
 
-  const nativeAPI = { fs, settings, mods, shell, net, notifications, dialog, pty, updates, webview };
+  // Site settings: what each site may use (needs "site.permissions"). States: 'ask' | 'allow' | 'block'.
+  const sitePermissions = {
+    listSites: () => call((api) => api.sitePermissions.listSites()),
+    getSite: (origin) => call((api) => api.sitePermissions.getSite(origin)),
+    set: (origin, permission, state) => call((api) => api.sitePermissions.set(origin, permission, state)),
+    revokeDevice: (origin, index) => call((api) => api.sitePermissions.revokeDevice(origin, index)),
+    resetSite: (origin) => call((api) => api.sitePermissions.resetSite(origin)),
+    // Clears cookies, storage and cache for the site in one of the mod's web view sessions.
+    clearData: (origin, partition) => call((api) => api.sitePermissions.clearData(origin, partition)),
+  };
+
+  // Downloads started by web pages (needs "downloads"). onChange(fn) needs no permission: it only says that
+  // something changed, the list itself comes from list().
+  const downloads = {
+    list: () => call((api) => api.downloads.list()),
+    open: (id) => call((api) => api.downloads.open(id)),
+    show: (id) => call((api) => api.downloads.show(id)),
+    cancel: (id) => call((api) => api.downloads.cancel(id)),
+    pause: (id) => call((api) => api.downloads.pause(id)),
+    resume: (id) => call((api) => api.downloads.resume(id)),
+    remove: (id) => call((api) => api.downloads.remove(id)),
+    clear: () => call((api) => api.downloads.clear()),
+    onChange: (fn) => (bridge?.onDownloadsChanged ? bridge.onDownloadsChanged(fn) : () => {}),
+  };
+
+  // Folders you pick for a mod (needs "workspace.access"). Paths are relative to the picked folder; `id`
+  // names the folder (from pick() or list()).
+  const ws = (name) => (...args) => call((api) => api.workspace[name](...args));
+  const workspace = {
+    pick: ws('pick'), list: ws('list'), forget: ws('forget'), touch: ws('touch'),
+    readDir: ws('readDir'), stat: ws('stat'), readFile: ws('readFile'), writeFile: ws('writeFile'),
+    mkdir: ws('mkdir'), rename: ws('rename'), copy: ws('copy'), delete: ws('delete'),
+    absolutePath: ws('absolutePath'), reveal: ws('reveal'), listFiles: ws('listFiles'), search: ws('search'),
+    watch: ws('watch'), unwatch: ws('unwatch'), git: ws('git'),
+    // onChanged(fn): fn({ id, paths }) when files change on disk (after watch(id)).
+    onChanged(fn) {
+      try { return bridge.forMod(requireCaller()).workspace.onChanged(fn); } catch { return () => {}; }
+    },
+  };
+
+  const nativeAPI = { fs, settings, mods, shell, net, notifications, dialog, pty, updates, webview, sitePermissions, downloads, workspace };
   const unavailableAppAPI = {
     listMods: async () => [],
     toggleMod: async () => false,

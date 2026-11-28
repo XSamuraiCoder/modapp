@@ -1,10 +1,25 @@
 {
   "name": "Browser",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "modapp",
-  "description": "Tabbed browser. Background tabs are kept light so many tabs stay fast.",
+  "description": "A tabbed web browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and keyboard shortcuts. Background tabs are kept light so many tabs stay fast.",
   "enabledByDefault": true,
-  "styles": ["style.css"],
-  "scripts": ["script.js"],
-  "permissions": ["webview.access", "fs.read", "fs.write", "fs.ensure_dir", "fs.read_dir", "fs.remove"]
+  "styles": [
+    "style.css"
+  ],
+  "scripts": [
+    "ui.js",
+    "script.js"
+  ],
+  "permissions": [
+    "webview.access",
+    "webview.browser_session",
+    "fs.read",
+    "fs.write",
+    "fs.ensure_dir",
+    "fs.read_dir",
+    "fs.remove",
+    "site.permissions",
+    "downloads"
+  ]
 }

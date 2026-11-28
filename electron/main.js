@@ -15,6 +15,10 @@ const { pathToFileURL } = require('url');
 const pty = require('node-pty');
 const { createModFilesystem } = require('./mod-fs');
 const { createModManager, parseGithubUrl, parseZipUrl, downloadZipFile, downloadGithubZip, MOD_ID_PATTERN } = require('./mod-manager');
+const { createSitePermissions } = require('./site-permissions');
+const { createGuestBrowsing } = require('./guest-browsing');
+const { createDownloads } = require('./downloads');
+const { createWorkspaceAccess } = require('./workspace-fs');
 
 // Dev runs use the installed app's data folder (%APPDATA%\modapp: mod data, downloaded Widevine), so they
 // see your real library and settings. Chromium's own profile (GPU / shader / Dawn caches, HTTP and code
@@ -25,6 +29,14 @@ const { createModManager, parseGithubUrl, parseZipUrl, downloadZipFile, download
 if (!app.isPackaged) {
   app.setPath('userData', path.join(app.getPath('appData'), 'modapp'));
   app.setPath('sessionData', path.join(__dirname, '..', '.dev-data'));
+}
+// A fully separate copy (testing, a second profile): MODAPP_USER_DATA=<folder> keeps mod data, settings
+// files under it and the Chromium profile (cookies, caches) in that folder, away from everything else.
+if (process.env.MODAPP_USER_DATA) {
+  const isolated = path.resolve(process.env.MODAPP_USER_DATA);
+  app.setPath('userData', isolated);
+  app.setPath('sessionData', path.join(isolated, 'session'));
+  app.setPath('downloads', path.join(isolated, 'downloads')); // a test copy doesn't fill your Downloads folder
 }
 
 autoUpdater.autoDownload = false;
@@ -118,6 +130,25 @@ if (components) {
 }
 
 let mainWindow;
+const sitePermissions = createSitePermissions({
+  userDataDir: app.getPath('userData'),
+  getMainWindow: () => mainWindow,
+  desktopCapturer: require('electron').desktopCapturer,
+  ipcMain,
+});
+const guestBrowsing = createGuestBrowsing({ getMainWindow: () => mainWindow, ipcMain });
+const downloads = createDownloads({ userDataDir: app.getPath('userData'), getMainWindow: () => mainWindow, app, shell: electronShell });
+// Folders you pick for a mod (an editor's project folder): see workspace-fs.js. Needs "workspace.access".
+const workspaceAccess = createWorkspaceAccess({
+  userDataDir: app.getPath('userData'),
+  getMainWindow: () => mainWindow,
+  dialog,
+  shell: electronShell,
+  ipcMain,
+  validateModContext: (...args) => validateModContext(...args),
+  requireEnabledPermission: (...args) => requireEnabledPermission(...args),
+});
+app.on('before-quit', () => workspaceAccess.stopAll());
 const rootDir = path.join(__dirname, '..');
 // Google (and some other sites) refuse to let you sign in from an "embedded browser" and detect it from the
 // user agent, which by default contains "Electron/x.y.z" and this app's own name/version. Present the plain
@@ -127,9 +158,14 @@ app.userAgentFallback = app.userAgentFallback
   .replace(/(Gecko\))\s+.*?\s+(Chrome\/)/, '$1 $2');
 
 const isDev = !app.isPackaged;
-const modsDir = isDev ? path.join(rootDir, 'mods') : path.join(app.getPath('userData'), 'mods');
-const settingsPath = path.join(modsDir, '.settings.json');
-const configPath = path.join(modsDir, '.config.json');
+// MODAPP_MODS_DIR=<folder> runs with another mods folder (testing a mod kept outside the repo, say).
+const modsDir = process.env.MODAPP_MODS_DIR
+  ? path.resolve(process.env.MODAPP_MODS_DIR)
+  : isDev ? path.join(rootDir, 'mods') : path.join(app.getPath('userData'), 'mods');
+// An isolated copy (MODAPP_USER_DATA) keeps its settings and mod on/off choices in its own folder too.
+const settingsDir = process.env.MODAPP_USER_DATA ? app.getPath('userData') : modsDir;
+const settingsPath = path.join(settingsDir, '.settings.json');
+const configPath = path.join(settingsDir, '.config.json');
 const modManager = createModManager({ modsDir, configPath }); // install / delete / load order
 
 const defaultSettings = {
@@ -741,17 +777,77 @@ function requireWebviewAccess(event, modId) {
 // partition attribute by hand no longer gets a mod into another mod's cookies.
 // Limit: all mods share one renderer, so once a partition is cleared any page script could attach to it.
 // This stops a mod from reaching a session nobody legitimately opened; it is not per-mod isolation.
+// A mod may also declare its own session prefixes in mod.json ("webviewPartitions": ["persist:msg-"]), e.g.
+// one session per account so each keeps its own login. A declared prefix is honoured only if it is safely
+// its own: it starts with "persist:" and has a name, isn't the shared browser session or inside another
+// mod's persist:mod-<id> space, and doesn't overlap a prefix any other installed mod declares.
 const BROWSER_PARTITION = 'persist:browser';
 const grantedPartitions = new Set();
+
+function declaredPartitionPrefixes(mod) {
+  const list = Array.isArray(mod?.webviewPartitions) ? mod.webviewPartitions : [];
+  return list.filter((p) => typeof p === 'string' && /^persist:[A-Za-z0-9_.-]{2,48}$/.test(p));
+}
+
+function modOwnsPartition(modId, requested) {
+  if (!/^persist:[A-Za-z0-9_.-]{3,120}$/.test(requested)) return false;
+  if (requested === BROWSER_PARTITION || requested.startsWith('persist:mod-')) return false;
+  const mods = discoverMods();
+  const mine = declaredPartitionPrefixes(mods.find((m) => m.id === modId)).filter((p) => requested.startsWith(p));
+  if (!mine.length) return false;
+  const overlaps = (a, b) => a.startsWith(b) || b.startsWith(a);
+  const clash = mods.some((m) => m.id !== modId && declaredPartitionPrefixes(m).some((p) => mine.some((own) => overlaps(own, p))));
+  if (clash) console.warn(`[webview] mod '${modId}' declares a session prefix another mod also declares; refusing '${requested}'`);
+  return !clash;
+}
 
 function resolveWebviewPartition(modId, requested) {
   const own = `persist:mod-${modId}`;
   if (requested === undefined || requested === null || requested === '' || requested === own) return own;
-  if (requested === BROWSER_PARTITION && (modId === 'browser' || modPermissions(modId).has('webview.browser_session'))) {
-    return BROWSER_PARTITION;
-  }
+  if (requested === BROWSER_PARTITION && modPermissions(modId).has('webview.browser_session')) return BROWSER_PARTITION;
+  if (typeof requested === 'string' && modOwnsPartition(modId, requested)) return requested;
   throw new Error(`mod '${modId}' may not use webview partition '${String(requested).slice(0, 80)}'`);
 }
+
+// ---- Site settings (needs "site.permissions"): saved permission choices and granted devices per site,
+// and clearing a site's cookies/storage in a web view session the mod may use.
+function requireSiteSettings(event, modId) {
+  const callerModId = validateModContext(event, modId);
+  requireEnabledPermission(callerModId, 'site.permissions');
+  return callerModId;
+}
+ipcMain.handle('sitePermissions:listSites', (event, { modId }) => { requireSiteSettings(event, modId); return sitePermissions.settings.listSites(); });
+ipcMain.handle('sitePermissions:getSite', (event, { modId, origin }) => { requireSiteSettings(event, modId); return sitePermissions.settings.getSite(origin); });
+ipcMain.handle('sitePermissions:set', (event, { modId, origin, permission, state }) => {
+  requireSiteSettings(event, modId);
+  return sitePermissions.settings.setPermission(origin, permission, state);
+});
+ipcMain.handle('sitePermissions:revokeDevice', (event, { modId, origin, index }) => {
+  requireSiteSettings(event, modId);
+  return sitePermissions.settings.revokeDevice(origin, index);
+});
+ipcMain.handle('sitePermissions:resetSite', (event, { modId, origin }) => { requireSiteSettings(event, modId); return sitePermissions.settings.resetSite(origin); });
+ipcMain.handle('sitePermissions:clearData', async (event, { modId, origin, partition }) => {
+  const callerModId = requireSiteSettings(event, modId);
+  const o = sitePermissions.originOf(origin);
+  if (!o) throw new Error('not a web site origin');
+  const ses = require('electron').session.fromPartition(resolveWebviewPartition(callerModId, partition));
+  await ses.clearStorageData({ origin: o });
+  await ses.clearCache();
+  return true;
+});
+
+// ---- Downloads (needs "downloads") ----
+function requireDownloads(event, modId) {
+  const callerModId = validateModContext(event, modId);
+  requireEnabledPermission(callerModId, 'downloads');
+  return callerModId;
+}
+ipcMain.handle('downloads:list', (event, { modId }) => { requireDownloads(event, modId); return downloads.list(); });
+for (const action of ['open', 'show', 'cancel', 'pause', 'resume', 'remove']) {
+  ipcMain.handle(`downloads:${action}`, (event, { modId, id }) => { requireDownloads(event, modId); return downloads[action](id); });
+}
+ipcMain.handle('downloads:clear', (event, { modId }) => { requireDownloads(event, modId); return downloads.clear(); });
 
 ipcMain.handle('webview:create', (event, { modId, url, partition }) => {
   const callerModId = requireWebviewAccess(event, modId);
@@ -1081,6 +1177,9 @@ function attachContextMenu(contents) {
     const items = [];
 
     if (params.linkURL) {
+      if (isWebview && /^https?:/i.test(params.linkURL)) {
+        items.push({ label: 'Open link in new tab', click: () => guestBrowsing.requestOpen(contents, params.linkURL, 'background-tab') });
+      }
       items.push({ label: 'Copy link address', click: () => clipboard.writeText(params.linkURL) }, { type: 'separator' });
     }
     if (params.isEditable) {
@@ -1179,6 +1278,11 @@ function isSignInUrl(url) {
 function setupGuestContents(contents) {
   contents.setUserAgent(desktopUserAgent());
   useFirefoxIdentityForGoogleSignIn(contents);
+  // Camera/mic/location/... prompts, USB/serial/HID/Bluetooth pickers, screen sharing (site-permissions.js).
+  sitePermissions.attach(contents);
+  // New-tab requests and browser shortcuts handed to the app page (guest-browsing.js); downloads.
+  guestBrowsing.attach(contents);
+  downloads.attach(contents);
   trackUserGestures(contents);
 
   // Debug aid: PowerShell> $env:MODAPP_DEBUG_WEBVIEW=1; npm start
@@ -1235,7 +1339,8 @@ function setupGuestContents(contents) {
         createWindow: (options) => embedPopup(contents, options, url),
       };
     }
-    if (/^https?:/i.test(url)) contents.loadURL(url);
+    // A new tab: the web view's mod decides (the Browser opens a tab); otherwise it loads in place.
+    guestBrowsing.requestOpen(contents, url, disposition === 'background-tab' ? 'background-tab' : 'foreground-tab');
     return { action: 'deny' };
   });
 }
@@ -1552,6 +1657,11 @@ ipcMain.handle('dialog:pickSaveFile', async (event, { modId, title, defaultDir, 
 });
 
 const ptySessions = new Map();
+// Terminals (and anything a mod runs in one, like a local server) end with the app instead of being left behind.
+app.on('before-quit', () => {
+  for (const { terminal } of ptySessions.values()) { try { terminal.kill(); } catch { /* already gone */ } }
+  ptySessions.clear();
+});
 
 function availableShells() {
   if (process.platform === 'win32') {
@@ -1594,7 +1704,7 @@ ipcMain.handle('pty:listShells', (event, { modId }) => {
   return availableShells().map(({ id, label }) => ({ id, label }));
 });
 
-ipcMain.handle('pty:spawn', (event, { modId, session, shellId, cols, rows, cwd }) => {
+ipcMain.handle('pty:spawn', (event, { modId, session, shellId, cols, rows, cwd, workspace }) => {
   const callerModId = validateModContext(event, modId);
   requireEnabledPermission(callerModId, 'pty.access');
   const key = ptySessionKey(callerModId, session);
@@ -1604,9 +1714,17 @@ ipcMain.handle('pty:spawn', (event, { modId, session, shellId, cols, rows, cwd }
   }
   const shell = availableShells().find((item) => item.id === shellId) || availableShells()[0];
   if (!shell) throw new Error('no supported shell was found');
-  const workingDirectory = modFilesystem.resolvePath(callerModId, cwd || '');
-  fs.mkdirSync(workingDirectory, { recursive: true });
-  
+  // A terminal can start inside a folder the mod was granted (workspace: { id, path }), e.g. an editor's
+  // project folder; otherwise it starts in the mod's own data folder.
+  let workingDirectory;
+  if (workspace && typeof workspace === 'object' && typeof workspace.id === 'string') {
+    requireEnabledPermission(callerModId, 'workspace.access');
+    workingDirectory = workspaceAccess.cwdFor(callerModId, workspace.id, typeof workspace.path === 'string' ? workspace.path : '');
+  } else {
+    workingDirectory = modFilesystem.resolvePath(callerModId, cwd || '');
+    fs.mkdirSync(workingDirectory, { recursive: true });
+  }
+
   const env = terminalEnvironment();
 
   const terminal = pty.spawn(shell.path, shell.args, {

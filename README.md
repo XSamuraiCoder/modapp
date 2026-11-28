@@ -167,7 +167,12 @@ the calling mod's manifest; a disabled mod gets no capabilities.
 | --- | --- |
 | `fs.read`, `fs.write`, `fs.read_dir`, `fs.ensure_dir`, `fs.remove`, `fs.move` | corresponding filesystem access outside the mod's own data folder |
 | `webview.access` | create / show / hide / close contained Electron `<webview>` elements (`http(s)` URLs only) |
-| `webview.browser_session` | use the Browser mod's session (`persist:browser`, its sign-ins) for a webview, via `ModAPI.native.webview.authorize(id, url, { partition: 'persist:browser' })`; without it a mod's webviews must use `persist:mod-<id>` |
+| `webview.browser_session` | use the Browser mod's session (`persist:browser`, its sign-ins) for a webview, via `ModAPI.native.webview.authorize(id, url, { partition: 'persist:browser' })`; without it a mod's webviews must use `persist:mod-<id>` or a prefix it declares (below) |
+
+A mod that needs several separate web sessions (one login per account, say) declares session prefixes in its
+`mod.json`, e.g. `"webviewPartitions": ["persist:msg-"]`, and passes the full name when authorizing:
+`authorize(id, url, { partition: 'persist:msg-' + accountId })`. A prefix must start with `persist:`, can't be
+`persist:browser` or inside `persist:mod-…`, and is refused if another installed mod declares an overlapping one.
 | `settings.read`, `settings.write` | read / write site settings (used by the Core mod) |
 | `mods.toggle` | enable or disable mods (used by the Core mod) |
 | `shell.run` | run a bounded shell command from the mod's private data folder |

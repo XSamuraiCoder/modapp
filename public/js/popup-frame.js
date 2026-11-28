@@ -25,7 +25,7 @@
 
   const frames = new Map(); // id -> { root, body, titleEl, hostEl, url }
   let layer = null;
-  let hiddenByOverlay = false;
+  const hiddenBy = new Set(); // reasons the frames step aside: 'overlay' (Settings etc.), 'prompt' (site prompts)
 
   const icon = (name, title) => {
     const span = window.Icon ? window.Icon(name, { size: '16px' }) : document.createElement('span');
@@ -59,7 +59,7 @@
         const frame = frames.get(pid);
         if (!frame) continue;
         const r = frame.body.getBoundingClientRect();
-        const visible = !hiddenByOverlay && r.width > 0 && r.height > 0;
+        const visible = !hiddenBy.size && r.width > 0 && r.height > 0;
         api.setBounds(pid, { x: r.left, y: r.top, width: r.width, height: r.height, visible }).catch(() => {});
       }
       pending.clear();
@@ -243,15 +243,15 @@
     frames.forEach((f) => clampIntoView(f.root));
     syncAll();
   });
-  // Native views paint above the DOM, so get out of the way of app overlays (Settings etc.).
-  document.addEventListener('mods:overlay-opened', () => {
-    hiddenByOverlay = true;
-    layer?.classList.add('is-hidden');
+  // Native views paint above the DOM, so get out of the way of app overlays (Settings etc.) and of site
+  // permission prompts / device pickers (site-prompts.js), and come back once nothing needs the space.
+  function stepAside(reason, hide) {
+    if (hide) hiddenBy.add(reason); else hiddenBy.delete(reason);
+    layer?.classList.toggle('is-hidden', hiddenBy.size > 0);
     syncAll();
-  });
-  document.addEventListener('mods:overlay-closed', () => {
-    hiddenByOverlay = false;
-    layer?.classList.remove('is-hidden');
-    syncAll();
-  });
+  }
+  document.addEventListener('mods:overlay-opened', () => stepAside('overlay', true));
+  document.addEventListener('mods:overlay-closed', () => stepAside('overlay', false));
+  document.addEventListener('site-prompt:visible', () => stepAside('prompt', true));
+  document.addEventListener('site-prompt:hidden', () => stepAside('prompt', false));
 })();

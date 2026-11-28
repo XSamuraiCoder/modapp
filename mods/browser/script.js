@@ -33,6 +33,15 @@
   const SHORTCUT_COUNT = 10;  // tiles on the page (your own first, then most visited)
   const RECENT_COUNT = 6;
 
+  // Pages built into the browser, opened like web pages: about:downloads, about:settings[?site=<origin>].
+  const INTERNAL_PAGES = { downloads: 'Downloads', settings: 'Site settings' };
+  const internalPage = (url) => {
+    const m = /^about:([a-z]+)/i.exec(String(url || ''));
+    return m && INTERNAL_PAGES[m[1].toLowerCase()] ? m[1].toLowerCase() : null;
+  };
+  const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+  const CLOSED_TABS_MAX = 25;
+
   const MAX_LIVE = 5;
   const IDLE_SLEEP_MS = 10 * 60 * 1000;
   const SWEEP_MS = 60 * 1000;
@@ -162,6 +171,7 @@
     let activeId = null;
     let saveTimer = null;
     const tabEls = new Map(); // id -> { root, title, audio }
+    const active = () => tabs.find((t) => t.id === activeId); // used while the toolbar is being built
 
     // ---- DOM
 
@@ -184,29 +194,52 @@
       b.appendChild(icon(name));
       return b;
     }
-    const backBtn = navButton('arrow_back', 'Back');
-    const forwardBtn = navButton('arrow_forward', 'Forward');
-    const reloadBtn = navButton('refresh', 'Reload');
+    const ui = window.ModAPI.browserMod; // panels from ui.js
+    const backBtn = navButton('arrow_back', 'Back (Alt+Left)');
+    const forwardBtn = navButton('arrow_forward', 'Forward (Alt+Right)');
+    const reloadBtn = navButton('refresh', 'Reload (Ctrl+R)');
     const urlInput = el('input', 'br-url');
     urlInput.type = 'text';
     urlInput.placeholder = 'Search or enter a web address';
     urlInput.spellcheck = false;
     urlInput.setAttribute('aria-label', 'Address');
+    const siteInfo = ui.createSiteInfo({
+      getTab: () => active(),
+      partition: PARTITION,
+      reload: () => { try { active()?.view?.reload(); } catch { /* not ready */ } },
+      openSettings: (origin) => openInternal(`about:settings?site=${encodeURIComponent(origin)}`),
+    });
+    const zoomBtn = el('button', 'br-zoom-btn');
+    zoomBtn.type = 'button';
+    zoomBtn.title = 'Reset zoom (Ctrl+0)';
+    zoomBtn.hidden = true;
+    const starBtn = navButton('star', 'Bookmark this page (Ctrl+D)');
+    starBtn.classList.add('br-star');
+    const address = el('div', 'br-address');
+    address.append(siteInfo.button, urlInput, zoomBtn, starBtn);
+    const downloadsUi = ui.createDownloadsButton({ openAll: () => openInternal('about:downloads') });
+    const menuBtn = navButton('more_vert', 'Menu');
     const toolbar = el('div', 'br-toolbar');
-    toolbar.append(backBtn, forwardBtn, reloadBtn, urlInput);
+    toolbar.append(backBtn, forwardBtn, reloadBtn, address, downloadsUi.button, menuBtn);
+
+    const findBar = ui.createFindBar({ getView: () => active()?.view || null, onClose: () => active()?.view?.focus() });
 
     const empty = el('div', 'br-empty');
     const newTabPage = el('div', 'br-newtab');
     newTabPage.hidden = true;
+    const internalView = el('div', 'br-internal');
+    internalView.hidden = true;
+    const errorPage = el('div', 'br-error-page');
+    errorPage.hidden = true;
     const stack = el('div', 'br-stack');
-    stack.append(empty, newTabPage);
+    stack.append(empty, newTabPage, internalView, errorPage);
 
     root = el('div', 'br-root');
-    root.append(tabBar, toolbar, stack);
+    root.append(tabBar, toolbar, findBar.el, stack);
+    const closedTabs = []; // recently closed: { url, title, index }, newest last
 
     // ---- helpers
 
-    const active = () => tabs.find((t) => t.id === activeId);
 
     function persist() {
       clearTimeout(saveTimer);
@@ -224,7 +257,7 @@
       return {
         id, url, title,
         view: null, waking: false, error: '',
-        loading: false, audible: false,
+        loading: false, audible: false, favicon: '', loadError: null,
         lastActive: Date.now(),
       };
     }
@@ -236,6 +269,22 @@
       if (!parts) return;
       parts.title.textContent = tabLabel(tab);
       parts.audio.hidden = !tab.audible;
+      // Spinner while loading, then the site's icon (or a globe / the internal page's icon).
+      const iconKey = tab.loading || tab.waking ? 'spin' : internalPage(tab.url) ? `i:${internalPage(tab.url)}` : tab.favicon ? `f:${tab.favicon}` : tab.url ? 'globe' : 'new';
+      if (parts.fav.dataset.key !== iconKey) {
+        parts.fav.dataset.key = iconKey;
+        parts.fav.replaceChildren();
+        if (iconKey === 'spin') parts.fav.appendChild(el('span', 'br-tab-spinner'));
+        else if (iconKey.startsWith('i:')) parts.fav.appendChild(icon(internalPage(tab.url) === 'downloads' ? 'download' : 'tune'));
+        else if (iconKey.startsWith('f:')) {
+          const img = new Image();
+          img.alt = '';
+          img.referrerPolicy = 'no-referrer';
+          img.onerror = () => { parts.fav.dataset.key = 'globe'; parts.fav.replaceChildren(icon('public')); };
+          img.src = tab.favicon;
+          parts.fav.appendChild(img);
+        } else parts.fav.appendChild(icon(iconKey === 'globe' ? 'public' : 'tab'));
+      }
       parts.root.classList.toggle('asleep', !tab.view && !tab.waking && !!tab.url);
       parts.root.title = tab.url ? `${tabLabel(tab)}\n${tab.url}${tab.view ? '' : '\n(asleep, loads when opened)'}` : '';
     }
@@ -253,13 +302,14 @@
         audio.classList.add('br-tab-audio');
         audio.hidden = true;
         const title = el('span', 'br-tab-title');
+        const fav = el('span', 'br-tab-fav');
         const close = el('button', 'br-tab-close');
         close.type = 'button';
         close.tabIndex = -1;
         close.title = 'Close tab';
         close.setAttribute('aria-label', 'Close tab');
         close.appendChild(icon('close'));
-        node.append(audio, title, close);
+        node.append(fav, audio, title, close);
 
         node.addEventListener('click', (event) => {
           if (!event.target.closest('.br-tab-close')) select(tab.id);
@@ -278,7 +328,7 @@
           }
         });
 
-        tabEls.set(tab.id, { root: node, title, audio });
+        tabEls.set(tab.id, { root: node, title, audio, fav });
         patchTab(tab);
         return node;
       });
@@ -301,11 +351,24 @@
       reloadBtn.title = loading ? 'Stop' : 'Reload';
       reloadBtn.setAttribute('aria-label', reloadBtn.title);
       if (document.activeElement !== urlInput) urlInput.value = tab?.url || '';
+      siteInfo.update();
+      const web = /^https?:/i.test(tab?.url || '');
+      starBtn.hidden = !web;
+      const marked = web && nt.shortcuts.some((s) => s.url === tab.url);
+      starBtn.classList.toggle('on', marked);
+      starBtn.title = marked ? 'Remove bookmark (Ctrl+D)' : 'Bookmark this page (Ctrl+D)';
+      const zoom = web ? zoomFor(tab.url) : 1;
+      zoomBtn.hidden = zoom === 1;
+      zoomBtn.textContent = `${Math.round(zoom * 100)}%`;
 
-      // A blank tab shows the new tab page; a tab that failed or is still waking shows a message.
+      // A blank tab shows the new tab page, about: pages their own page, a failed load an error page;
+      // a tab that is still waking shows a message.
       const blank = !!tab && !tab.url && !tab.error;
+      const internal = internalPage(tab?.url);
       showNewTab(blank, tab?.id);
-      if (!blank && (!tab || (!tab.view && !tab.waking))) {
+      showInternal(internal ? tab : null);
+      showError(tab && !internal && tab.loadError ? tab : null);
+      if (!blank && !internal && (!tab || (!tab.view && !tab.waking))) {
         empty.hidden = false;
         empty.textContent = tab?.error ? tab.error : 'Loading...';
       } else {
@@ -313,10 +376,98 @@
       }
     }
 
+    // ---- internal pages (about:downloads, about:settings)
+
+    let internalShown = '';
+    function showInternal(tab) {
+      const key = tab ? `${tab.id}|${tab.url}` : '';
+      internalView.hidden = !tab;
+      if (!tab || key === internalShown) { if (!tab) internalShown = ''; return; }
+      internalShown = key;
+      const page = internalPage(tab.url);
+      if (page === 'downloads') ui.renderDownloadsPage(internalView);
+      else if (page === 'settings') {
+        const site = new URLSearchParams(String(tab.url).split('?')[1] || '').get('site') || '';
+        ui.renderSiteSettings(internalView, { focusOrigin: site });
+      }
+    }
+
+    // Opens an about: page in a tab: switches to it if it's already open, otherwise a new tab.
+    function openInternal(url) {
+      const page = internalPage(url);
+      const existing = tabs.find((t) => internalPage(t.url) === page);
+      if (existing) {
+        if (existing.url !== url) { existing.url = url; internalShown = ''; }
+        select(existing.id);
+        return;
+      }
+      addTab(url, { nextToActive: true });
+    }
+
+    // ---- error page (the page couldn't be loaded)
+
+    function showError(tab) {
+      errorPage.hidden = !tab;
+      if (!tab) return;
+      const err = tab.loadError;
+      errorPage.replaceChildren();
+      const box = el('div', 'br-error-box');
+      box.append(
+        icon('cloud_off'),
+        el('h2', '', 'This site can\'t be reached'),
+        el('p', 'br-muted', `${hostOf(err.url) || err.url} — ${err.description || 'the page failed to load'}`),
+        el('code', 'br-error-code', String(err.code)),
+      );
+      const retry = el('button', 'br-pill br-pill-primary', 'Try again');
+      retry.type = 'button';
+      retry.addEventListener('click', () => { tab.loadError = null; syncToolbar(); try { tab.view?.reload(); } catch { tab.view?.setAttribute('src', err.url); } });
+      box.appendChild(retry);
+      errorPage.appendChild(box);
+    }
+
+    // ---- zoom (remembered per site, like a browser)
+
+    function zoomFor(url) {
+      const host = hostOf(url);
+      const z = Number(nt.zoom?.[host]);
+      return Number.isFinite(z) && z > 0 ? z : 1;
+    }
+    function applyZoom(tab) {
+      if (!tab?.view || !/^https?:/i.test(tab.url)) return;
+      try { tab.view.setZoomFactor(zoomFor(tab.url)); } catch { /* not ready */ }
+    }
+    function changeZoom(direction) {
+      const tab = active();
+      if (!tab?.view || !/^https?:/i.test(tab.url)) return;
+      const current = zoomFor(tab.url);
+      let next = 1;
+      if (direction > 0) next = ZOOM_STEPS.find((z) => z > current + 0.001) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
+      else if (direction < 0) next = [...ZOOM_STEPS].reverse().find((z) => z < current - 0.001) ?? ZOOM_STEPS[0];
+      const host = hostOf(tab.url);
+      nt.zoom = nt.zoom || {};
+      if (next === 1) delete nt.zoom[host]; else nt.zoom[host] = next;
+      saveNewTab();
+      // Chromium zooms every open page of that site together.
+      for (const t of tabs) if (hostOf(t.url) === host) applyZoom(t);
+      syncToolbar();
+    }
+
+    // ---- bookmarks (they're your shortcuts on the new tab page)
+
+    function toggleBookmark() {
+      const tab = active();
+      if (!tab || !/^https?:/i.test(tab.url)) return;
+      const existing = nt.shortcuts.find((s) => s.url === tab.url);
+      if (existing) nt.shortcuts = nt.shortcuts.filter((s) => s !== existing);
+      else nt.shortcuts.push({ id: newId(), title: tab.title || hostOf(tab.url), url: tab.url });
+      saveNewTab();
+      syncToolbar();
+    }
+
     // ---- new tab page
 
     const ntStore = createNewTabStore();
-    let nt = { version: 1, shortcuts: [], hidden: [], sites: {} };
+    let nt = { version: 1, shortcuts: [], hidden: [], sites: {}, zoom: {} };
     let ntSaveTimer = null;
     let ntEditing = null; // shortcut being added/edited: { id?, title, url } or null
     let ntClock = null;
@@ -552,9 +703,12 @@
           shortcuts: Array.isArray(data.shortcuts) ? data.shortcuts.filter((s) => s && typeof s.url === 'string' && /^https?:/i.test(s.url)) : [],
           hidden: Array.isArray(data.hidden) ? data.hidden.filter((h) => typeof h === 'string') : [],
           sites: data.sites && typeof data.sites === 'object' ? data.sites : {},
+          zoom: data.zoom && typeof data.zoom === 'object' ? data.zoom : {},
         };
       }
       if (!newTabPage.hidden) renderNewTab();
+      for (const t of tabs) applyZoom(t);
+      syncToolbar();
     });
 
     function applyStacking() {
@@ -564,7 +718,7 @@
     // ---- page lifecycle
 
     async function wake(tab) {
-      if (tab.view || tab.waking || !tab.url) return;
+      if (tab.view || tab.waking || !tab.url || internalPage(tab.url)) return;
       tab.waking = true;
       tab.error = '';
       patchTab(tab);
@@ -586,6 +740,8 @@
       // allowpopups lets window.open reach main.js at all; the webview window-open handler there decides
       // what happens (real popups are embedded in a frame inside the app, new tabs load in place).
       view.setAttribute('allowpopups', '');
+      // Browser shortcuts pressed inside the page come back as "modapp-shortcut" (webview-bridge.js).
+      view.setAttribute('data-browser-shortcuts', '');
       view.setAttribute('src', tab.url);
       // No nodeintegration / contextisolation attributes here: Electron treats them as boolean
       // attributes, so setting them to "false" would switch them ON. Node access and preloads are
@@ -607,9 +763,28 @@
       };
       view.addEventListener('did-navigate', onNavigate);
       view.addEventListener('did-navigate-in-page', onNavigate);
-      view.addEventListener('did-start-loading', () => { tab.loading = true; if (tab.id === activeId) syncToolbar(); });
-      view.addEventListener('did-stop-loading', () => { tab.loading = false; if (tab.id === activeId) syncToolbar(); });
-      view.addEventListener('dom-ready', () => { if (tab.id === activeId) syncToolbar(); });
+      view.addEventListener('did-start-loading', () => { tab.loading = true; patchTab(tab); if (tab.id === activeId) syncToolbar(); });
+      view.addEventListener('did-stop-loading', () => { tab.loading = false; patchTab(tab); if (tab.id === activeId) syncToolbar(); });
+      view.addEventListener('dom-ready', () => { applyZoom(tab); if (tab.id === activeId) syncToolbar(); });
+      view.addEventListener('did-navigate', () => { tab.loadError = null; tab.favicon = ''; applyZoom(tab); patchTab(tab); });
+      view.addEventListener('page-favicon-updated', (e) => {
+        const fav = (e.favicons || []).find((u) => /^(https?|data):/i.test(u));
+        if (fav && fav !== tab.favicon) { tab.favicon = fav; patchTab(tab); }
+      });
+      view.addEventListener('did-fail-load', (e) => {
+        // -3 is "aborted" (a newer navigation took over): not an error to show.
+        if (e.isMainFrame === false || e.errorCode === -3) return;
+        tab.loadError = { code: e.errorCode, description: e.errorDescription, url: e.validatedURL || tab.url };
+        tab.loading = false;
+        patchTab(tab);
+        if (tab.id === activeId) syncToolbar();
+      });
+      // A link asked for a new tab (target=_blank, Ctrl/middle-click, "Open link in new tab").
+      view.addEventListener('modapp-open-url', (e) => {
+        e.preventDefault();
+        addTab(e.detail.url, { background: e.detail.disposition === 'background-tab', nextToActive: true });
+      });
+      view.addEventListener('modapp-shortcut', (e) => runShortcut(e.detail.action));
       view.addEventListener('media-started-playing', () => { tab.audible = true; patchTab(tab); });
       view.addEventListener('media-paused', () => { tab.audible = false; patchTab(tab); });
 
@@ -661,32 +836,68 @@
       enforceCap();
       renderTabs();
       syncToolbar();
+      findBar.retarget();
       persist();
     }
 
-    function addTab(url = '') {
+    // background: open without switching to it; nextToActive: right after the current tab (link tabs).
+    function addTab(url = '', { background = false, nextToActive = false } = {}) {
       const tab = makeTab(url);
-      tabs.push(tab);
+      if (internalPage(url)) tab.title = INTERNAL_PAGES[internalPage(url)];
+      const at = nextToActive ? tabs.findIndex((t) => t.id === activeId) + 1 : tabs.length;
+      tabs.splice(at > 0 ? at : tabs.length, 0, tab);
+      if (background) {
+        wake(tab);
+        renderTabs();
+        persist();
+        return tab;
+      }
       select(tab.id);
       if (!url) focusNewTabSearch();
+      return tab;
     }
 
     function closeTab(id) {
       const index = tabs.findIndex((t) => t.id === id);
       if (index === -1) return;
       const [tab] = tabs.splice(index, 1);
+      if (tab.url) {
+        closedTabs.push({ url: tab.url, title: tab.title, index });
+        if (closedTabs.length > CLOSED_TABS_MAX) closedTabs.shift();
+      }
       sleep(tab);
       if (!tabs.length) tabs.push(makeTab());
       if (activeId === id) select(tabs[Math.min(index, tabs.length - 1)].id);
       else { renderTabs(); persist(); }
     }
 
+    function reopenClosedTab() {
+      const last = closedTabs.pop();
+      if (!last) return;
+      const tab = makeTab(last.url, last.title);
+      tabs.splice(Math.min(last.index, tabs.length), 0, tab);
+      select(tab.id);
+    }
+
     function go(input) {
       const tab = active();
+      const typed = String(input || '').trim();
+      if (tab && internalPage(typed)) {
+        sleep(tab);
+        tab.url = typed;
+        tab.title = INTERNAL_PAGES[internalPage(typed)];
+        tab.loadError = null;
+        patchTab(tab);
+        syncToolbar();
+        persist();
+        return;
+      }
       const url = toUrl(input);
       if (!tab || !url) return;
       tab.url = url;
       tab.title = '';
+      tab.loadError = null;
+      tab.favicon = '';
       if (tab.view) {
         try {
           Promise.resolve(tab.view.loadURL(url)).catch(() => { /* navigation aborted or superseded */ });
@@ -702,9 +913,122 @@
       persist();
     }
 
+    // ---- shortcuts (from inside a page via webview-bridge.js, or typed while the browser has focus)
+
+    function runShortcut(action) {
+      const tab = active();
+      const index = tabs.findIndex((t) => t.id === activeId);
+      const view = tab?.view;
+      const safe = (fn) => { try { fn(); } catch { /* page not ready */ } };
+      switch (action) {
+        case 'new-tab': addTab(); break;
+        case 'close-tab': if (tab) closeTab(tab.id); break;
+        case 'reopen-tab': reopenClosedTab(); break;
+        case 'focus-address': urlInput.focus(); urlInput.select(); break;
+        case 'next-tab': if (tabs.length) select(tabs[(index + 1) % tabs.length].id); break;
+        case 'previous-tab': if (tabs.length) select(tabs[(index - 1 + tabs.length) % tabs.length].id); break;
+        case 'tab-last': if (tabs.length) select(tabs[tabs.length - 1].id); break;
+        case 'reload': if (view) safe(() => view.reload()); else if (tab?.loadError) showError(null); break;
+        case 'hard-reload': if (view) safe(() => view.reloadIgnoringCache()); break;
+        case 'back': if (view) safe(() => view.goBack()); break;
+        case 'forward': if (view) safe(() => view.goForward()); break;
+        case 'home': if (tab) { sleep(tab); Object.assign(tab, { url: '', title: '', favicon: '', loadError: null }); patchTab(tab); syncToolbar(); persist(); } break;
+        case 'find': if (view) findBar.show(); break;
+        case 'find-next': if (findBar.isOpen()) findBar.step(true); else if (view) findBar.show(); break;
+        case 'find-previous': if (findBar.isOpen()) findBar.step(false); break;
+        case 'zoom-in': changeZoom(1); break;
+        case 'zoom-out': changeZoom(-1); break;
+        case 'zoom-reset': changeZoom(0); break;
+        case 'bookmark': toggleBookmark(); break;
+        case 'downloads': openInternal('about:downloads'); break;
+        default: {
+          const m = /^tab-(\d)$/.exec(action || '');
+          if (m && tabs[Number(m[1]) - 1]) select(tabs[Number(m[1]) - 1].id);
+        }
+      }
+    }
+
+    // The same shortcuts while focus is in the browser's own UI (address bar, tab strip, new tab page).
+    function keyAction(e) {
+      const mac = navigator.platform.startsWith('Mac');
+      const mod = mac ? e.metaKey : e.ctrlKey;
+      const lower = String(e.key || '').toLowerCase();
+      if (mod && !e.altKey) {
+        if (lower === 't') return e.shiftKey ? 'reopen-tab' : 'new-tab';
+        if (lower === 'w') return 'close-tab';
+        if (lower === 'l') return 'focus-address';
+        if (e.key === 'Tab' || e.key === 'PageDown' || e.key === 'PageUp') return e.shiftKey || e.key === 'PageUp' ? 'previous-tab' : 'next-tab';
+        if (/^Digit[1-8]$/.test(e.code)) return `tab-${e.code.slice(5)}`;
+        if (e.code === 'Digit9') return 'tab-last';
+        if (lower === 'r') return e.shiftKey ? 'hard-reload' : 'reload';
+        if (lower === 'f') return 'find';
+        if (e.key === '=' || e.key === '+') return 'zoom-in';
+        if (e.key === '-') return 'zoom-out';
+        if (e.key === '0') return 'zoom-reset';
+        if (lower === 'd') return 'bookmark';
+        if (lower === 'j') return 'downloads';
+      }
+      if (e.altKey && !mod && e.key === 'ArrowLeft') return 'back';
+      if (e.altKey && !mod && e.key === 'ArrowRight') return 'forward';
+      if (!mod && !e.altKey && e.key === 'F5') return 'reload';
+      if (!mod && !e.altKey && e.key === 'F6') return 'focus-address';
+      return null;
+    }
+    document.addEventListener('keydown', (e) => {
+      if (!root.isConnected || !root.offsetParent) return; // the Browser tab isn't the one on screen
+      if (document.querySelector('.sp-card')) return;     // a site prompt has the keyboard
+      const action = keyAction(e);
+      if (!action) return;
+      e.preventDefault();
+      e.stopPropagation();
+      runShortcut(action);
+    }, true);
+
+    // ---- menu
+
+    function openMenu() {
+      const panel = el('div', 'br-menu');
+      const tab = active();
+      const item = (label, iconName, hint, fn, disabled = false) => {
+        const b = el('button', 'br-menu-item');
+        b.type = 'button';
+        b.disabled = disabled;
+        b.append(icon(iconName), el('span', 'br-menu-label', label), el('span', 'br-menu-hint', hint || ''));
+        b.addEventListener('click', () => { ui.closePopover(); fn(); });
+        panel.appendChild(b);
+      };
+      const sep = () => panel.appendChild(el('div', 'br-menu-sep'));
+      item('New tab', 'add', 'Ctrl+T', () => addTab());
+      item('Reopen closed tab', 'undo', 'Ctrl+Shift+T', reopenClosedTab, !closedTabs.length);
+      sep();
+      const zoomRow = el('div', 'br-menu-zoom');
+      const web = /^https?:/i.test(tab?.url || '');
+      const zBtn = (iconName, label, dir) => {
+        const b = el('button', 'br-icon-btn');
+        b.type = 'button';
+        b.title = label;
+        b.disabled = !web || !tab?.view;
+        b.appendChild(icon(iconName));
+        b.addEventListener('click', () => { changeZoom(dir); zValue.textContent = `${Math.round((web ? zoomFor(active().url) : 1) * 100)}%`; });
+        return b;
+      };
+      const zValue = el('span', 'br-menu-zoom-value', `${Math.round((web ? zoomFor(tab.url) : 1) * 100)}%`);
+      zoomRow.append(icon('zoom_in'), el('span', 'br-menu-label', 'Zoom'), zBtn('remove', 'Zoom out (Ctrl+-)', -1), zValue, zBtn('add', 'Zoom in (Ctrl+=)', 1));
+      panel.appendChild(zoomRow);
+      item('Find in page', 'search', 'Ctrl+F', () => findBar.show(), !tab?.view);
+      item(web && nt.shortcuts.some((s) => s.url === tab.url) ? 'Remove bookmark' : 'Bookmark this page', 'star', 'Ctrl+D', toggleBookmark, !web);
+      sep();
+      item('Downloads', 'download', 'Ctrl+J', () => openInternal('about:downloads'));
+      item('Site settings', 'tune', '', () => openInternal('about:settings'));
+      ui.showPopover(menuBtn, panel, { align: 'right' });
+    }
+
     // ---- wiring
 
     addBtn.addEventListener('click', () => addTab());
+    menuBtn.addEventListener('click', openMenu);
+    starBtn.addEventListener('click', toggleBookmark);
+    zoomBtn.addEventListener('click', () => changeZoom(0));
     backBtn.addEventListener('click', () => { try { active()?.view?.goBack(); } catch { /* ignore */ } });
     forwardBtn.addEventListener('click', () => { try { active()?.view?.goForward(); } catch { /* ignore */ } });
     reloadBtn.addEventListener('click', () => {

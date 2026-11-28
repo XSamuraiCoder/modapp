@@ -93,6 +93,55 @@ function createBoundApi(modId) {
       },
     },
 
+    // Folders you pick for this mod (needs "workspace.access"); see electron/workspace-fs.js.
+    workspace: {
+      pick: (title) => call('workspace:pick', { title }),
+      list: () => call('workspace:list'),
+      forget: (id) => call('workspace:forget', { id }),
+      touch: (id) => call('workspace:touch', { id }),
+      readDir: (id, path) => call('workspace:readDir', { id, path }),
+      stat: (id, path) => call('workspace:stat', { id, path }),
+      readFile: (id, path, encoding) => call('workspace:readFile', { id, path, encoding }),
+      writeFile: (id, path, content, options = {}) => call('workspace:writeFile', { id, path, content, encoding: options.encoding, bom: options.bom }),
+      mkdir: (id, path) => call('workspace:mkdir', { id, path }),
+      rename: (id, from, to) => call('workspace:rename', { id, from, to }),
+      copy: (id, from, to) => call('workspace:copy', { id, from, to }),
+      delete: (id, path) => call('workspace:delete', { id, path }),
+      absolutePath: (id, path) => call('workspace:absolutePath', { id, path }),
+      reveal: (id, path) => call('workspace:reveal', { id, path }),
+      listFiles: (id, excludes) => call('workspace:listFiles', { id, excludes }),
+      search: (id, options = {}) => call('workspace:search', { id, ...options }),
+      watch: (id) => call('workspace:watch', { id }),
+      unwatch: (id) => call('workspace:unwatch', { id }),
+      git: (id, args, input) => call('workspace:git', { id, args, input }),
+      onChanged: (callback) => {
+        const listener = (_event, payload) => { if (payload?.modId === modId) callback({ id: payload.id, paths: payload.paths }); };
+        ipcRenderer.on('workspace:changed', listener);
+        return () => ipcRenderer.removeListener('workspace:changed', listener);
+      },
+    },
+
+    // Site settings (needs "site.permissions").
+    sitePermissions: {
+      listSites: () => call('sitePermissions:listSites'),
+      getSite: (origin) => call('sitePermissions:getSite', { origin }),
+      set: (origin, permission, state) => call('sitePermissions:set', { origin, permission, state }),
+      revokeDevice: (origin, index) => call('sitePermissions:revokeDevice', { origin, index }),
+      resetSite: (origin) => call('sitePermissions:resetSite', { origin }),
+      clearData: (origin, partition) => call('sitePermissions:clearData', { origin, partition }),
+    },
+    // Downloads (needs "downloads").
+    downloads: {
+      list: () => call('downloads:list'),
+      open: (id) => call('downloads:open', { id }),
+      show: (id) => call('downloads:show', { id }),
+      cancel: (id) => call('downloads:cancel', { id }),
+      pause: (id) => call('downloads:pause', { id }),
+      resume: (id) => call('downloads:resume', { id }),
+      remove: (id) => call('downloads:remove', { id }),
+      clear: () => call('downloads:clear'),
+    },
+
     // Webview calls are permission gates: the renderer creates the <webview> element itself, and only plain
     // values cross the IPC boundary (never DOM nodes).
     webview: {
@@ -119,6 +168,49 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => ipcRenderer.removeListener('updates:progress', listener);
   },
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', { url }),
+
+  // Web view requests the app page passes on to the <webview> element (public/js/webview-bridge.js):
+  // open-in-new-tab requests and browser shortcuts pressed inside a page (electron/guest-browsing.js).
+  webviews: {
+    onOpenRequest: (callback) => {
+      const listener = (_event, info) => callback(info);
+      ipcRenderer.on('webview:open-request', listener);
+      return () => ipcRenderer.removeListener('webview:open-request', listener);
+    },
+    onShortcut: (callback) => {
+      const listener = (_event, info) => callback(info);
+      ipcRenderer.on('webview:shortcut', listener);
+      return () => ipcRenderer.removeListener('webview:shortcut', listener);
+    },
+    setBrowserShortcuts: (webContentsId, enabled) => ipcRenderer.invoke('webview:browserShortcuts', { webContentsId, enabled: !!enabled }),
+  },
+  // Download list changes (the list itself is read with forMod(id).downloads.list(), which needs "downloads").
+  onDownloadsChanged: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('downloads:changed', listener);
+    return () => ipcRenderer.removeListener('downloads:changed', listener);
+  },
+
+  // Permission prompts and device/screen pickers for web content (electron/site-permissions.js decides,
+  // public/js/site-prompts.js draws them). Answers: { id, decision, deviceId?, shareAudio? }.
+  sitePrompts: {
+    onShow: (callback) => {
+      const listener = (_event, info) => callback(info);
+      ipcRenderer.on('site-prompt:show', listener);
+      return () => ipcRenderer.removeListener('site-prompt:show', listener);
+    },
+    onUpdate: (callback) => {
+      const listener = (_event, info) => callback(info);
+      ipcRenderer.on('site-prompt:update', listener);
+      return () => ipcRenderer.removeListener('site-prompt:update', listener);
+    },
+    onClose: (callback) => {
+      const listener = (_event, info) => callback(info);
+      ipcRenderer.on('site-prompt:close', listener);
+      return () => ipcRenderer.removeListener('site-prompt:close', listener);
+    },
+    answer: ({ id, decision, deviceId, shareAudio } = {}) => ipcRenderer.invoke('site-prompt:answer', { id, decision, deviceId, shareAudio }),
+  },
 
   // Popups opened by webview pages are hosted as native views inside the app window; the app page
   // (public/js/popup-frame.js) draws their frame and tells main where the view goes.

@@ -31,6 +31,35 @@ function sanitizeId(name) {
   return MOD_ID_PATTERN.test(id) ? id : null;
 }
 
+// Never part of a mod: version-control folders and OS clutter. Skipped when copying or unzipping a mod, so a
+// mod folder that is also a git checkout installs cleanly (git marks its object files read-only on Windows).
+const SKIPPED_NAMES = new Set(['.git', '.hg', '.svn', '.DS_Store', 'Thumbs.db', 'desktop.ini']);
+
+// Deletes a folder even when Windows refuses at first: read-only files (EPERM), or a virus scanner still
+// looking at freshly written files (EBUSY / ENOTEMPTY). Clears read-only flags and retries before failing.
+function makeWritable(target) {
+  try {
+    const stats = fs.lstatSync(target);
+    if (stats.isDirectory()) for (const name of fs.readdirSync(target)) makeWritable(path.join(target, name));
+    if (!stats.isSymbolicLink()) fs.chmodSync(target, stats.isDirectory() ? 0o777 : 0o666);
+  } catch { /* gone already */ }
+}
+function removeTree(target) {
+  if (!fs.existsSync(target)) return;
+  try {
+    fs.rmSync(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    return;
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'EBUSY', 'ENOTEMPTY'].includes(error.code)) throw error;
+  }
+  makeWritable(target);
+  fs.rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 });
+}
+// Clean-up of temporary folders must not turn a finished install into an error.
+function removeQuietly(target) {
+  try { removeTree(target); } catch (error) { console.warn(`[mods] could not remove ${target}: ${error.message}`); }
+}
+
 function isWithin(base, target) {
   const relative = path.relative(base, target);
   return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
@@ -42,7 +71,7 @@ function copyTree(source, destination, budget) {
   for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
     const from = path.join(source, entry.name);
     const to = path.join(destination, entry.name);
-    if (entry.isSymbolicLink()) continue;
+    if (entry.isSymbolicLink() || SKIPPED_NAMES.has(entry.name)) continue;
     if (entry.isDirectory()) { copyTree(from, to, budget); continue; }
     if (!entry.isFile()) continue;
     budget.entries += 1;
@@ -58,7 +87,8 @@ function extractZip(zipPath, destination) {
   try { zip = new AdmZip(zipPath); } catch { throw new Error('that file is not a valid zip'); }
   const entries = zip.getEntries().filter((entry) => {
     const name = entry.entryName.replace(/\\/g, '/');
-    return !entry.isDirectory && !name.startsWith('__MACOSX/') && !name.split('/').pop().startsWith('._');
+    return !entry.isDirectory && !name.startsWith('__MACOSX/') && !name.split('/').pop().startsWith('._')
+      && !name.split('/').some((part) => SKIPPED_NAMES.has(part));
   });
   if (entries.length === 0) throw new Error('the zip file is empty');
   if (entries.length > MAX_ENTRIES) throw new Error('mod is too large');
@@ -229,7 +259,7 @@ function createModManager({ modsDir, configPath = path.join(modsDir, '.config.js
   function stage(sourcePath, { idHint } = {}) {
     const stats = fs.statSync(sourcePath);
     const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'modapp-install-'));
-    const cleanup = () => fs.rmSync(staging, { recursive: true, force: true });
+    const cleanup = () => removeQuietly(staging);
     try {
       let nameHint;
       if (stats.isDirectory()) {
@@ -267,12 +297,12 @@ function createModManager({ modsDir, configPath = path.join(modsDir, '.config.js
     const incoming = path.join(modsDir, `.installing-${staged.id}`);
     try {
       fs.mkdirSync(modsDir, { recursive: true });
-      fs.rmSync(incoming, { recursive: true, force: true });
+      removeTree(incoming);
       fs.cpSync(staged.dir, incoming, { recursive: true });
-      fs.rmSync(target, { recursive: true, force: true });
+      removeTree(target);
       fs.renameSync(incoming, target);
     } finally {
-      fs.rmSync(incoming, { recursive: true, force: true });
+      removeQuietly(incoming);
       staged.cleanup();
     }
     writeJson(removedPath, removedIds().filter((id) => id !== staged.id));
@@ -289,7 +319,7 @@ function createModManager({ modsDir, configPath = path.join(modsDir, '.config.js
     if (!isWithin(path.resolve(modsDir), target)) throw new Error('invalid mod id');
     if (!fs.existsSync(path.join(target, 'mod.json'))) throw new Error(`mod '${id}' is not installed`);
 
-    fs.rmSync(target, { recursive: true, force: true });
+    removeTree(target);
     const config = readJson(configPath, {});
     if (config && typeof config === 'object' && id in config) {
       delete config[id];
