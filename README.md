@@ -290,7 +290,7 @@ you install or first run the app:
 - **Linux:** no signing is needed.
 
 Only download releases from this repository's
-[Releases](https://github.com/coolprojects123/modapp/releases) page.
+[Releases](https://github.com/XSamuraiCoder/modapp/releases) page.
 
 Signing certificates and their passwords must never be committed to the repo;
 provide them to release builds as secrets.
