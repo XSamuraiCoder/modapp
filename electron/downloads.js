@@ -9,7 +9,9 @@ const path = require('path');
 
 const HISTORY_MAX = 200;
 
-function createDownloads({ userDataDir, getMainWindow, app, shell }) {
+// allowDownload(webContents) -> true | false | Promise<boolean>: whether the site may start this download
+// (site settings → Automatic downloads). A promise means a prompt is open; the download waits paused.
+function createDownloads({ userDataDir, getMainWindow, app, shell, allowDownload = null }) {
   const historyPath = path.join(userDataDir, 'downloads.json');
   const entries = new Map(); // id -> entry (plain data)
   const items = new Map();   // id -> live DownloadItem (only while running)
@@ -70,6 +72,9 @@ function createDownloads({ userDataDir, getMainWindow, app, shell }) {
     if (attachedSessions.has(ses)) return;
     attachedSessions.add(ses);
     ses.on('will-download', (_event, item, webContents) => {
+      let verdict = true;
+      try { verdict = allowDownload ? allowDownload(webContents) : true; } catch (error) { console.warn('[downloads]', error.message); }
+      if (verdict === false) { item.cancel(); return; }
       const dir = app.getPath('downloads');
       const savePath = freePath(dir, item.getFilename());
       item.setSavePath(savePath);
@@ -93,6 +98,10 @@ function createDownloads({ userDataDir, getMainWindow, app, shell }) {
       entries.set(id, entry);
       items.set(id, item);
       emit(true);
+      if (verdict && typeof verdict.then === 'function') {
+        item.pause();
+        verdict.then((ok) => { if (item.getState() === 'progressing') { if (ok) item.resume(); else item.cancel(); } }, () => item.cancel());
+      }
 
       item.on('updated', (_e, state) => {
         entry.received = item.getReceivedBytes();

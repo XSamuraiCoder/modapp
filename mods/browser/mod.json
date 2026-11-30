@@ -1,6 +1,7 @@
 {
   "name": "Browser",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "icon": "language",
   "author": "modapp",
   "description": "A tabbed web browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and keyboard shortcuts. Background tabs are kept light so many tabs stay fast.",
   "enabledByDefault": true,

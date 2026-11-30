@@ -1,6 +1,6 @@
 # modapp
 
-**v3.5.1** · Publisher: Akhilesh Gollapudi · [github.com/coolprojects123/modapp](https://github.com/coolprojects123/modapp)
+**v3.7.0** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
 
 A lightweight desktop app where the bare engine is genuinely bare — a topbar
 and blank space, nothing else — and everything visible comes from mods. The
@@ -23,8 +23,23 @@ mods/core/                 Core mod, identified by its folder name. Currently:
                           More essential features land here over time.
 ```
 
-The **Official Modpack** (a separate download) adds optional content on top
-— currently just a Home tab. Disable it and you lose Home; Settings is unaffected.
+Only Core ships with the app. Every other mod (Browser, Music, IDE, Calendar, Notes, ...) is installed from
+the **mod index**: Settings → Mods → Get mods, the home page on a fresh install, or the
+[mod site](https://xsamuraicoder.github.io/modapp/mods/), whose Install buttons open `modapp://install/<id>` links.
+
+## Mod index
+
+The index is the `index` branch of this repository: `index.json` plus `mods/<id>-<version>.zip`, generated
+from the `mods/` folder (everything except `core`):
+
+```sh
+node scripts/build-mod-index.js            # build into dist-index/
+node scripts/build-mod-index.js --publish  # build, commit and push to the index branch
+```
+
+The app checks each zip's size and SHA-256 against the index and installs it through the usual
+permission dialog. Bump a mod's `version` in `mod.json` when you change it, so installed copies show
+**Update**. `MODAPP_MOD_INDEX=<url>` points the app at another index.
 
 ## Run it
 
@@ -34,8 +49,8 @@ npm start
 ```
 
 Build installers with `npm run build:windows` or `npm run build:linux`.
-The app copies shipped mods into Electron's writable `userData/mods` directory
-on first launch. Each mod gets a private `userData/mod-data/<mod-id>` folder.
+The app copies Core into Electron's writable `userData/mods` directory on every
+launch; mods from the index are installed there too. Each mod gets a private `userData/mod-data/<mod-id>` folder.
 Imported music stays on the local machine.
 
 ### Development: live reload

@@ -137,7 +137,14 @@ const sitePermissions = createSitePermissions({
   ipcMain,
 });
 const guestBrowsing = createGuestBrowsing({ getMainWindow: () => mainWindow, ipcMain });
-const downloads = createDownloads({ userDataDir: app.getPath('userData'), getMainWindow: () => mainWindow, app, shell: electronShell });
+const downloads = createDownloads({
+  userDataDir: app.getPath('userData'),
+  getMainWindow: () => mainWindow,
+  app,
+  shell: electronShell,
+  // Site settings → Automatic downloads: a page's second download asks first.
+  allowDownload: (contents) => sitePermissions.allowDownload(contents),
+});
 // Folders you pick for a mod (an editor's project folder): see workspace-fs.js. Needs "workspace.access".
 const workspaceAccess = createWorkspaceAccess({
   userDataDir: app.getPath('userData'),
@@ -590,6 +597,193 @@ ipcMain.handle('mods:installUrl', async (event, { modId, url }) => {
   }
   return confirmAndCommit(staged, source);
 });
+
+// ============================================================
+// Mod index. Only core ships with the app; every other mod is installed from the index: index.json and one
+// zip per mod on the repository's `index` branch (built by scripts/build-mod-index.js). Settings → Mods lists
+// it, and the mod site (https://xsamuraicoder.github.io/modapp/mods/) installs through modapp://install/<id>.
+// A zip is only installed if its size and SHA-256 match the index, and every install is confirmed in the
+// usual native dialog that lists the mod's permissions.
+// ============================================================
+const MOD_INDEX_URL = process.env.MODAPP_MOD_INDEX || 'https://raw.githubusercontent.com/XSamuraiCoder/modapp/index/index.json';
+const MOD_SITE_URL = 'https://xsamuraicoder.github.io/modapp/mods/';
+const MOD_INDEX_TTL_MS = 5 * 60 * 1000;
+let modIndexCache = null; // { at, index }
+
+function cleanIndexEntry(raw, base) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = typeof raw.id === 'string' ? raw.id : '';
+  if (!MOD_ID_PATTERN.test(id) || id === 'core') return null;
+  let url;
+  try { url = new URL(String(raw.file || ''), base); } catch { return null; }
+  if (url.protocol !== 'https:' || url.host !== base.host) return null; // zips live next to index.json
+  if (!/^[0-9a-f]{64}$/i.test(String(raw.sha256 || '')) || !Number.isInteger(raw.size) || raw.size <= 0) return null;
+  const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
+  return {
+    id,
+    name: text(raw.name, 80) || id,
+    version: text(raw.version, 32) || '0.0.0',
+    author: text(raw.author, 80),
+    description: text(raw.description, 500),
+    icon: /^[a-z0-9_]{1,40}$/.test(raw.icon || '') ? raw.icon : '',
+    permissions: Array.isArray(raw.permissions) ? raw.permissions.filter((p) => typeof p === 'string').slice(0, 60) : [],
+    url: url.href,
+    size: raw.size,
+    sha256: raw.sha256.toLowerCase(),
+  };
+}
+
+async function fetchModIndex({ force = false } = {}) {
+  if (!force && modIndexCache && Date.now() - modIndexCache.at < MOD_INDEX_TTL_MS) return modIndexCache.index;
+  const base = new URL(MOD_INDEX_URL);
+  const response = await fetchPublic(base);
+  if (!response.ok) throw new Error(`the mod index answered with status ${response.status}`);
+  const data = JSON.parse((await readLimited(response, MAX_FETCH_BYTES)).toString('utf8'));
+  if (!data || data.version !== 1 || !Array.isArray(data.mods)) throw new Error('the mod index is not in a format this version understands');
+  const mods = data.mods.map((entry) => cleanIndexEntry(entry, base)).filter(Boolean);
+  const index = { updated: typeof data.updated === 'string' ? data.updated : '', mods };
+  modIndexCache = { at: Date.now(), index };
+  return index;
+}
+
+// "1.10.0" > "1.9.2"
+function compareVersions(a, b) {
+  const pa = String(a || '0').split(/[.+-]/).map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').split(/[.+-]/).map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+  }
+  return 0;
+}
+
+// The index, with what is installed: state 'available' | 'installed' | 'update'.
+async function modIndexWithState(options) {
+  const index = await fetchModIndex(options);
+  const installed = new Map(discoverMods().map((mod) => [mod.id, mod]));
+  return {
+    ...index,
+    site: MOD_SITE_URL,
+    mods: index.mods.map((entry) => {
+      const mod = installed.get(entry.id);
+      const state = !mod ? 'available' : compareVersions(entry.version, mod.version) > 0 ? 'update' : 'installed';
+      return { ...entry, state, installedVersion: mod?.version || '' };
+    }),
+  };
+}
+
+async function installFromIndex(id) {
+  if (typeof id !== 'string' || !MOD_ID_PATTERN.test(id)) throw new Error('invalid mod id');
+  let entry = (await fetchModIndex()).mods.find((m) => m.id === id);
+  if (!entry) entry = (await fetchModIndex({ force: true })).mods.find((m) => m.id === id);
+  if (!entry) throw new Error(`"${id}" isn't in the mod index`);
+  const indexHost = new URL(MOD_INDEX_URL).hostname;
+  const zipPath = await downloadZipFile(entry.url, {
+    fetchImpl: (target, init) => fetchPublic(new URL(target), init),
+    fileName: `${id}.zip`,
+    hostOk: (host) => host === indexHost,
+    notFound: 'the mod\'s zip is missing from the index',
+  });
+  let staged;
+  try {
+    const data = fs.readFileSync(zipPath);
+    const hash = require('crypto').createHash('sha256').update(data).digest('hex');
+    if (data.length !== entry.size || hash !== entry.sha256) throw new Error('the downloaded zip doesn\'t match the mod index (it may have been updated just now; try again)');
+    staged = modManager.stage(zipPath, { idHint: id });
+  } finally {
+    fs.rmSync(path.dirname(zipPath), { recursive: true, force: true });
+  }
+  if (staged.id !== id) { staged.cleanup(); throw new Error('the zip holds a different mod'); }
+  return confirmAndCommit(staged, `modapp mod index (${entry.name} ${entry.version})`);
+}
+
+ipcMain.handle('mods:index', async (event, { modId, force }) => {
+  const callerModId = validateModContext(event, modId);
+  requireEnabledPermission(callerModId, 'mods.manage');
+  return modIndexWithState({ force: !!force });
+});
+
+ipcMain.handle('mods:installFromIndex', async (event, { modId, id }) => {
+  const callerModId = validateModContext(event, modId);
+  requireEnabledPermission(callerModId, 'mods.manage');
+  return installFromIndex(id);
+});
+
+ipcMain.handle('mods:openSite', (event, { modId }) => {
+  const callerModId = validateModContext(event, modId);
+  requireEnabledPermission(callerModId, 'mods.manage');
+  return electronShell.openExternal(MOD_SITE_URL);
+});
+
+// ---- modapp:// links ----
+// modapp://install/<id> (or modapp://install?id=<id>) installs that mod from the index. Only ids from the
+// index are accepted, never a zip address, so a link can't point the app at arbitrary code; and the install
+// is still confirmed in the permission dialog.
+const PROTOCOL = 'modapp';
+const pendingLinks = [];
+let linksReady = false;
+
+// Only the installed app owns modapp:// links (and is single-instance, so a link opened while it runs reaches
+// the running window). A dev checkout leaves both alone, so it never steals links from the installed app.
+// MODAPP_PROTOCOL_DEV=1 npm start registers the checkout instead, for testing links.
+const ownsLinks = app.isPackaged || !!process.env.MODAPP_PROTOCOL_DEV;
+const gotInstanceLock = ownsLinks ? app.requestSingleInstanceLock() : true;
+if (!gotInstanceLock) {
+  app.quit();
+} else if (ownsLinks) {
+  app.on('second-instance', (_event, argv) => {
+    const link = linkFromArgv(argv);
+    if (link) { handleLink(link); return; }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+  app.on('open-url', (event, link) => { event.preventDefault(); handleLink(link); }); // macOS
+}
+
+function registerProtocol() {
+  if (!ownsLinks) return;
+  if (process.defaultApp && process.argv.length >= 2) {
+    // A dev checkout (electron <app path>): register that, so links reach it.
+    app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]);
+  } else {
+    app.setAsDefaultProtocolClient(PROTOCOL);
+  }
+}
+
+const linkFromArgv = (argv) => (argv || []).find((arg) => typeof arg === 'string' && arg.toLowerCase().startsWith(`${PROTOCOL}://`));
+
+function handleLink(link) {
+  if (!link) return;
+  if (!linksReady) { pendingLinks.push(link); return; }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+  runLink(link).catch((error) => {
+    console.warn('[modapp link]', error);
+    dialog.showMessageBox(mainWindow, { type: 'error', title: 'Couldn\'t install the mod', message: 'Couldn\'t install the mod', detail: String(error?.message || error), noLink: true }).catch(() => {});
+  });
+}
+
+async function runLink(link) {
+  let url;
+  try { url = new URL(link); } catch { throw new Error('that modapp:// link is not valid'); }
+  const action = (url.hostname || url.pathname.replace(/^\/+/, '').split('/')[0]).toLowerCase();
+  if (action !== 'install') throw new Error(`unknown modapp:// link "${action}"`);
+  const fromPath = url.pathname.split('/').filter(Boolean).pop();
+  const id = url.searchParams.get('id') || (url.hostname ? fromPath : url.pathname.split('/').filter(Boolean)[1]);
+  const result = await installFromIndex(decodeURIComponent(id || ''));
+  if (result.canceled || !mainWindow || mainWindow.isDestroyed()) return;
+  // Load it straight away (bootstrap.js picks up new and replaced mods).
+  mainWindow.webContents.send('mods:files-changed', { ids: [result.id] });
+}
+
+function linksAreReady() {
+  linksReady = true;
+  for (const link of pendingLinks.splice(0)) handleLink(link);
+}
 
 ipcMain.handle('mods:remove', async (event, { modId, id }) => {
   const callerModId = validateModContext(event, modId);
@@ -1329,6 +1523,11 @@ function setupGuestContents(contents) {
     if (!/^https?:/i.test(url) && url !== 'about:blank') return { action: 'deny' };
     const asPopup = disposition === 'new-window' || url === 'about:blank' || isSignInUrl(url);
     if (asPopup && mainWindow && !mainWindow.isDestroyed()) {
+      // Site settings → Pop-ups: Block.
+      if (sitePermissions.popupsBlocked(contents)) {
+        console.warn(`[popup] blocked a popup to ${url.slice(0, 120)}: pop-ups are blocked for this site`);
+        return { action: 'deny' };
+      }
       const refusal = popupRefusal(contents);
       if (refusal) {
         console.warn(`[popup] blocked a popup to ${url.slice(0, 120)}: ${refusal}`);
@@ -1346,6 +1545,7 @@ function setupGuestContents(contents) {
 }
 
 app.whenReady().then(async () => {
+  if (!gotInstanceLock) return; // another copy is running and got our arguments
   // `app.components` (the Chromium component updater used to load an
   // external Widevine CDM) only exists on Widevine-enabled Electron
   // builds such as the castlabs fork (castlabs/electron-releases).
@@ -1357,13 +1557,26 @@ app.whenReady().then(async () => {
   // castlabs build.
   if (components && typeof components.whenReady === 'function') {
     const cdmVersion = () => components.status()?.[components.WIDEVINE_CDM_ID]?.version;
-    const hadCdm = !!cdmVersion();
-    await components.whenReady();
-    console.log('components ready:', components.status());
+    // components.status() is empty until whenReady() resolves, even when the CDM is already on disk, so it can't
+    // tell a first install from a normal start. The component updater's marker file in userData can.
+    const hadCdm = fs.existsSync(path.join(app.getPath('userData'), 'WidevineCdm', 'latest-component-updated-widevine-cdm'));
+    let cdmReady = false;
+    try {
+      await components.whenReady();
+      cdmReady = true;
+      console.log('components ready:', components.status());
+    } catch (err) {
+      // e.g. offline at first launch: the CDM download fails. Open the app anyway (DRM playback stays off until a
+      // later start succeeds) rather than leaving a windowless process behind.
+      console.warn('[widevine] CDM not available:', err?.message || err);
+    }
     // On Linux a CDM that was just installed for the first time can't be used until the app restarts
     // (sandboxing), so DRM sites would fail on the very first run. Relaunch once to pick it up.
-    if (process.platform === 'linux' && !hadCdm && cdmVersion()) {
+    if (process.platform === 'linux' && cdmReady && !hadCdm && cdmVersion()) {
       console.log('[widevine] CDM installed for the first time; relaunching so Linux can load it');
+      // The relaunched process inherits our environment; with CHROME_DESKTOP (which Electron sets on itself) present,
+      // its zygote crashes at startup on some systems, so the app would just vanish instead of coming back.
+      delete process.env.CHROME_DESKTOP;
       app.relaunch(process.env.APPIMAGE ? { execPath: process.env.APPIMAGE } : undefined);
       app.exit(0);
       return;
@@ -1385,6 +1598,10 @@ app.whenReady().then(async () => {
   createWindow();
   startLiveReload();
   applyDeveloperSettings({ ...defaultSettings, ...readJson(settingsPath, {}) });
+  // modapp:// links: one this launch was opened with waits until the page (and its mods) have loaded.
+  registerProtocol();
+  if (ownsLinks) handleLink(linkFromArgv(process.argv));
+  mainWindow.webContents.once('did-finish-load', () => setTimeout(linksAreReady, 500));
 });
 
 app.on('window-all-closed', () => {
@@ -1695,6 +1912,9 @@ function terminalEnvironment() {
     env[key] = value;
   }
   env.TERM = 'xterm-256color';
+  // Electron sets CHROME_DESKTOP on itself; an Electron/Chromium app started from this terminal would inherit it,
+  // and on some Linux systems (timeOS) its zygote then crashes at startup ("Zygote process exited prematurely").
+  delete env.CHROME_DESKTOP;
   return env;
 }
 

@@ -580,6 +580,16 @@
 .br-perm-row:hover { background: var(--panel-2); }
 .br-perm-row > .br-icon { font-size: 18px; color: var(--muted); }
 .br-perm-label { flex: 1; min-width: 0; }
+.br-perm-more { margin-top: 2px; }
+.br-perm-more-summary {
+  display: flex; align-items: center; min-height: 32px; padding: 2px 4px; border-radius: 8px;
+  color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; list-style: none;
+}
+.br-perm-more-summary::-webkit-details-marker { display: none; }
+.br-perm-more-summary::before { content: '▸'; width: 18px; margin-right: 10px; text-align: center; }
+.br-perm-more[open] > .br-perm-more-summary::before { content: '▾'; }
+.br-perm-more-summary:hover { background: var(--panel-2); color: var(--text); }
+.br-site-panel .br-perm-more[open] { max-height: 320px; overflow-y: auto; }
 .br-perm-select {
   height: 28px;
   padding: 0 8px;

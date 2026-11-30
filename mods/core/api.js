@@ -83,6 +83,19 @@ window.appAPI = {
     return await desktopMods().installUrl(url);
   },
 
+  // The mod index (only core ships with the app; everything else is installed from here).
+  async modIndex(force = false) {
+    return await desktopMods().index(force);
+  },
+
+  async installModFromIndex(id) {
+    return await desktopMods().installFromIndex(id);
+  },
+
+  async openModSite() {
+    return await desktopMods().openSite();
+  },
+
   // Dropped files (from a drag-and-drop event) -> installs each one, asking for confirmation every time.
   async installDroppedMods(files) {
     const mods = desktopMods();

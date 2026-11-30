@@ -1,5 +1,6 @@
 {
   "name": "Calendar",
+  "version": "1.0.0",
   "icon": "calendar_month",
   "description": "Month/Week/Day/Agenda calendar with ICS sync.",
   "enabledByDefault": true,

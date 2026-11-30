@@ -1,6 +1,7 @@
 {
   "name": "IDE",
   "version": "2.0.0",
+  "icon": "terminal",
   "author": "modapp",
   "description": "A VS Code-style code editor (Monaco, bundled offline) with explorer, search, Git, terminal, and declarative .vsix themes, icon themes, snippets and languages.",
   "enabledByDefault": true,

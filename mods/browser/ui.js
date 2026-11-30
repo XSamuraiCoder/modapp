@@ -73,27 +73,41 @@
   const popoverOpenFor = (node) => openPopover?.node === node;
 
   // ---- permission rows, shared by the site info popover and the settings page ----
-  const STATE_LABELS = { ask: 'Ask (default)', allow: 'Allow', block: 'Block' };
+  const STATE_LABELS = { ask: 'Ask', allow: 'Allow', block: 'Block' };
+  // Shown even when unchanged, like Chrome's site info: the ones people look for most.
+  const COMMON_PERMISSIONS = new Set(['camera', 'microphone', 'geolocation', 'notifications', 'sound', 'popups']);
+  function permissionRow(site, p, onChange) {
+    const row = el('label', 'br-perm-row');
+    const select = el('select', 'br-perm-select');
+    const options = p.options || ['ask', 'allow', 'block'];
+    const fallback = p.default || 'ask';
+    for (const value of options) {
+      const option = el('option', '', `${STATE_LABELS[value]}${value === fallback ? ' (default)' : ''}`);
+      option.value = value;
+      select.appendChild(option);
+    }
+    select.value = p.state;
+    select.dataset.state = p.state;
+    select.addEventListener('change', async () => {
+      select.dataset.state = select.value;
+      try { await native().sitePermissions.set(site.origin, p.id, select.value); onChange?.(); } catch (e) { console.error('[browser] permission change failed', e); }
+    });
+    row.append(icon(p.icon), el('span', 'br-perm-label', p.label), select);
+    return row;
+  }
+
   function permissionRows(site, { onChange, onlySet = false }) {
     const list = el('div', 'br-perm-list');
-    const common = new Set(['camera', 'microphone', 'geolocation', 'notifications']);
-    const rows = site.permissions.filter((p) => (onlySet ? p.state !== 'ask' : (p.state !== 'ask' || common.has(p.id))));
-    for (const p of rows) {
-      const row = el('label', 'br-perm-row');
-      const select = el('select', 'br-perm-select');
-      for (const [value, label] of Object.entries(STATE_LABELS)) {
-        const option = el('option', '', label);
-        option.value = value;
-        select.appendChild(option);
-      }
-      select.value = p.state;
-      select.dataset.state = p.state;
-      select.addEventListener('change', async () => {
-        select.dataset.state = select.value;
-        try { await native().sitePermissions.set(site.origin, p.id, select.value); onChange?.(); } catch (e) { console.error('[browser] permission change failed', e); }
-      });
-      row.append(icon(p.icon), el('span', 'br-perm-label', p.label), select);
-      list.appendChild(row);
+    const changed = (p) => p.state !== (p.default || 'ask');
+    const shown = site.permissions.filter((p) => changed(p) || (!onlySet && COMMON_PERMISSIONS.has(p.id)));
+    for (const p of shown) list.appendChild(permissionRow(site, p, onChange));
+    // Everything else Chrome lets you set per site, folded away.
+    const rest = site.permissions.filter((p) => !shown.includes(p));
+    if (rest.length && !onlySet) {
+      const more = el('details', 'br-perm-more');
+      more.appendChild(el('summary', 'br-perm-more-summary', `All permissions (${rest.length} more)`));
+      for (const p of rest) more.appendChild(permissionRow(site, p, onChange));
+      list.appendChild(more);
     }
     for (const d of site.devices) {
       const row = el('div', 'br-perm-row');

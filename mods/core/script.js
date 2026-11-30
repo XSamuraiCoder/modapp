@@ -90,8 +90,92 @@ function renderHomePage(container) {
           <p>Fine-tune every aspect of your dashboard</p>
         </div>
       </div>
+      <div class="home-get-mods" hidden>
+        <h2>Get started: pick your mods</h2>
+        <p class="muted">modapp only comes with this home page and Settings. Everything else is a mod from the mod index: install the ones you want. You can change this any time in Settings → Mods.</p>
+        <div class="store-box"></div>
+      </div>
     </div>
   `;
+  showGetStarted(container).catch((error) => console.warn('[core] mod index on home failed:', error));
+}
+
+// New installs (only core) get the mod index right on the home page.
+async function showGetStarted(container) {
+  if (!window.appAPI?.modIndex) return;
+  const mods = await window.appAPI.listMods();
+  if ((Array.isArray(mods) ? mods : []).some((mod) => !mod.core)) return;
+  const section = container.querySelector('.home-get-mods');
+  if (!section) return;
+  section.hidden = false;
+  const box = section.querySelector('.store-box');
+  const install = async (ids) => {
+    for (const id of ids) {
+      try {
+        const result = await window.appAPI.installModFromIndex(id);
+        if (result?.canceled) break;
+      } catch (error) {
+        window.alert(`Couldn't install that mod: ${cleanError(error)}`);
+        break;
+      }
+    }
+    await ModAPI.refreshMods?.(); // load what was just installed, no restart
+    fillModStore(box, { install });
+  };
+  fillModStore(box, { install });
+}
+
+// ---------------- Mod index ("Get mods") ----------------
+// Only core ships with modapp; everything else comes from the mod index (the repository's `index` branch).
+// Shared by Settings → Mods and the home page. `install(ids)` installs those mods (each one is confirmed
+// in a dialog listing its permissions) and redraws.
+
+function storeRowsHtml(mods) {
+  return mods.map((m) => `
+    <div class="mod-row store-row">
+      <span class="store-icon" aria-hidden="true">${escapeHtml(m.icon || 'extension')}</span>
+      <div class="mod-info">
+        <div class="mod-name">${escapeHtml(m.name)} <span class="store-version">${escapeHtml(m.state === 'update' ? `${m.installedVersion} → ${m.version}` : m.version)}</span></div>
+        <div class="mod-desc">${escapeHtml(m.description)}</div>
+      </div>
+      ${m.state === 'installed'
+        ? '<span class="core-badge">Installed</span>'
+        : `<button type="button" class="toggle on" data-index-install="${escapeHtml(m.id)}">${m.state === 'update' ? 'Update' : 'Install'}</button>`}
+    </div>`).join('');
+}
+
+async function fillModStore(box, { install, force = false }) {
+  box.innerHTML = '<p class="settings-note muted">Loading the mod index…</p>';
+  let index;
+  try {
+    index = await window.appAPI.modIndex(force);
+  } catch (error) {
+    box.innerHTML = `
+      <p class="settings-note mods-message error">Couldn't load the mod index: ${escapeHtml(cleanError(error))}</p>
+      <button type="button" class="toggle" data-store-retry>Try again</button>`;
+    box.querySelector('[data-store-retry]').addEventListener('click', () => fillModStore(box, { install, force: true }));
+    return;
+  }
+  const mods = index.mods || [];
+  const updates = mods.filter((m) => m.state === 'update');
+  box.innerHTML = `
+    <div class="store-head">
+      <span class="settings-note muted">${mods.length} mod${mods.length === 1 ? '' : 's'} in the index${updates.length ? ` · ${updates.length} update${updates.length === 1 ? '' : 's'}` : ''}</span>
+      <span class="store-actions">
+        ${updates.length > 1 ? '<button type="button" class="toggle on" data-store-update-all>Update all</button>' : ''}
+        <button type="button" class="toggle" data-store-refresh>Refresh</button>
+        <button type="button" class="toggle" data-store-site title="Browse mods on the web; its Install buttons open modapp://install links">Mod site</button>
+      </span>
+    </div>
+    ${mods.length ? `<div class="mod-list">${storeRowsHtml(mods)}</div>` : '<p class="muted">The mod index is empty.</p>'}`;
+  const busy = () => box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  box.querySelectorAll('[data-index-install]').forEach((button) => button.addEventListener('click', () => {
+    busy();
+    install([button.dataset.indexInstall]);
+  }));
+  box.querySelector('[data-store-update-all]')?.addEventListener('click', () => { busy(); install(updates.map((m) => m.id)); });
+  box.querySelector('[data-store-refresh]').addEventListener('click', () => fillModStore(box, { install, force: true }));
+  box.querySelector('[data-store-site]').addEventListener('click', () => window.appAPI.openModSite().catch(() => {}));
 }
 
 // ---------------- Settings ----------------
@@ -637,13 +721,13 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
       <div class="settings-section-title">Mods</div>
 
       <div class="mods-toolbar">
-        <button type="button" class="save-btn" data-install>Install mod…</button>
+        <button type="button" class="save-btn" data-install>Install from file or link…</button>
         <span class="settings-note muted mods-hint">or drop a .zip or a folder here. Drag mods to change their load order.</span>
       </div>
       <p class="settings-note muted mods-message" role="status"></p>
 
       ${list.length === 0 ? '<p class="muted">No mods found.</p>' : `
-      <div class="mod-list">
+      <div class="mod-list installed-mods">
         ${list.map((mod) => {
           const position = movable.indexOf(mod.id);
           return `
@@ -671,6 +755,9 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
           </div>`;
         }).join('')}
       </div>`}
+
+      <div class="settings-section-title store-title">Get mods</div>
+      <div class="store-box"></div>
     `;
 
     const message = container.querySelector('.mods-message');
@@ -698,6 +785,19 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
     const installed = (result) => (Array.isArray(result)
       ? `Installed ${result.map((item) => `"${item.name}"`).join(', ')}. ${result.length > 1 ? 'They load' : 'It loads'} when you close Settings.`
       : `${result.replaced ? 'Replaced' : 'Installed'} "${result.name}". It loads when you close Settings.`);
+
+    // The mod index: install / update. Several in a row (Update all) stop at the first one you cancel.
+    fillModStore(container.querySelector('.store-box'), {
+      install: (ids) => run(async () => {
+        const results = [];
+        for (const id of ids) {
+          const result = await window.appAPI.installModFromIndex(id);
+          if (result?.canceled) break;
+          results.push(result);
+        }
+        return results;
+      }, installed),
+    });
 
     container.querySelector('[data-install]').addEventListener('click', async () => {
       const choice = await chooseModSource();

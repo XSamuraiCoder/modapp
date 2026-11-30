@@ -1,6 +1,7 @@
 {
   "name": "Notes",
   "version": "1.1.0",
+  "icon": "sticky_note_2",
   "author": "modapp",
   "description": "A floating notepad with tabs. Notes autosave and come back next launch.",
   "enabledByDefault": true,

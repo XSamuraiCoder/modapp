@@ -29,6 +29,9 @@ function createBoundApi(modId) {
       install: (kind) => call('mods:install', { kind }), // 'zip' (default) or 'folder'
       installPath: (filePath) => call('mods:installPath', { path: filePath }),
       installUrl: (url) => call('mods:installUrl', { url }),
+      index: (force = false) => call('mods:index', { force }), // the mod index, with what's installed
+      installFromIndex: (id) => call('mods:installFromIndex', { id }),
+      openSite: () => call('mods:openSite'),
       pathForFile: (file) => webUtils.getPathForFile(file), // dropped File -> real path
       remove: (id) => call('mods:remove', { id }),
       reorder: (order) => call('mods:reorder', { order }),

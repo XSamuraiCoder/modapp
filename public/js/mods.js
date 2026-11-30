@@ -30,7 +30,8 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Browser",
-    "version": "1.1.0",
+    "version": "1.2.0",
+    "icon": "language",
     "author": "modapp",
     "description": "A tabbed web browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and keyboard shortcuts. Background tabs are kept light so many tabs stay fast.",
     "enabledByDefault": true,
@@ -58,6 +59,7 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Calendar",
+    "version": "1.0.0",
     "icon": "calendar_month",
     "description": "Month/Week/Day/Agenda calendar with ICS sync.",
     "enabledByDefault": true,
@@ -81,6 +83,7 @@ window.MOD_MANIFESTS = [
   {
     "name": "IDE",
     "version": "2.0.0",
+    "icon": "terminal",
     "author": "modapp",
     "description": "A VS Code-style code editor (Monaco, bundled offline) with explorer, search, Git, terminal, and declarative .vsix themes, icon themes, snippets and languages.",
     "enabledByDefault": true,
@@ -108,9 +111,10 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Music",
-    "version": "2.0.0",
+    "version": "2.1.0",
+    "icon": "music_note",
     "author": "modapp",
-    "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), Spotify downloads through spotDL, and streaming services signed in with the Browser's session.",
+    "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads from Spotify (spotDL), YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
     "enabledByDefault": true,
     "apis": [
       "vendor/jsmediatags.min.js",
@@ -134,7 +138,8 @@ window.MOD_MANIFESTS = [
       "webview.browser_session",
       "shell.run",
       "pty.access",
-      "dialog.pick"
+      "dialog.pick",
+      "net.fetch"
     ],
     "id": "music",
     "core": false,
@@ -143,6 +148,7 @@ window.MOD_MANIFESTS = [
   {
     "name": "Notes",
     "version": "1.1.0",
+    "icon": "sticky_note_2",
     "author": "modapp",
     "description": "A floating notepad with tabs. Notes autosave and come back next launch.",
     "enabledByDefault": true,

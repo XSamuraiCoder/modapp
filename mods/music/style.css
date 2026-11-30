@@ -1018,3 +1018,46 @@
 
 .mx-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; line-height: 1.4; }
 .mx-check input { margin: 2px 0 0; accent-color: var(--accent); }
+
+/* Download sources */
+.mx-dl-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
+.mx-dl-source {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: default;
+}
+.mx-ytdlp .mx-account-icon .material-symbols-outlined { color: #ff4e45; }
+
+/* Spotify sign-in window (Spotify's page on the Browser's session) */
+.mx-signin-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.mx-signin-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  height: min(720px, 100%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.mx-signin-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 10px 14px; border-bottom: 1px solid var(--border); }
+.mx-signin-head .mx-account-icon .material-symbols-outlined { color: #1DB954; }
+.mx-signin-body { position: relative; flex: 1; min-height: 0; display: flex; }
+.mx-signin-body > .mx-sp-empty { margin: auto; padding: 16px; text-align: center; }
+.mx-signin-body .mx-cmd { display: block; margin-top: 8px; word-break: break-all; user-select: text; }
+.mx-signin-webview { flex: 1; width: 100%; height: 100%; border: 0; background: #121212; }
