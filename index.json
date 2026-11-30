@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "updated": "2026-11-30T02:20:10.578Z",
+  "mods": [
+    {
+      "id": "browser",
+      "name": "Browser",
+      "version": "1.2.0",
+      "author": "modapp",
+      "description": "A tabbed web browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and keyboard shortcuts. Background tabs are kept light so many tabs stay fast.",
+      "icon": "language",
+      "permissions": [
+        "webview.access",
+        "webview.browser_session",
+        "fs.read",
+        "fs.write",
+        "fs.ensure_dir",
+        "fs.read_dir",
+        "fs.remove",
+        "site.permissions",
+        "downloads"
+      ],
+      "file": "mods/browser-1.2.0.zip",
+      "size": 24455,
+      "sha256": "b03d16c0b328b76493e667d6dea3f9b5e609ab9f93411c0b4f27e7b4d0c7c885"
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "version": "1.0.0",
+      "author": "",
+      "description": "Month/Week/Day/Agenda calendar with ICS sync.",
+      "icon": "calendar_month",
+      "permissions": [
+        "net.fetch",
+        "notifications.send"
+      ],
+      "file": "mods/calendar-1.0.0.zip",
+      "size": 23836,
+      "sha256": "661fb45267e89801f4a551a411e7b8322a7afe5e63563fe5ad953cdb20350148"
+    },
+    {
+      "id": "ide",
+      "name": "IDE",
+      "version": "2.0.0",
+      "author": "modapp",
+      "description": "A VS Code-style code editor (Monaco, bundled offline) with explorer, search, Git, terminal, and declarative .vsix themes, icon themes, snippets and languages.",
+      "icon": "terminal",
+      "permissions": [
+        "workspace.access",
+        "pty.access",
+        "fs.read",
+        "fs.write",
+        "fs.ensure_dir",
+        "fs.remove"
+      ],
+      "file": "mods/ide-2.0.0.zip",
+      "size": 3105502,
+      "sha256": "f5600d9b96b43b5481c1accd09a93ca0bfe6b7ad5f6885ab3fa0c769cf3f0e15"
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "version": "2.1.0",
+      "author": "modapp",
+      "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads from Spotify (spotDL), YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
+      "icon": "music_note",
+      "permissions": [
+        "fs.ensure_dir",
+        "fs.read",
+        "fs.write",
+        "fs.read_dir",
+        "fs.move",
+        "fs.remove",
+        "webview.access",
+        "webview.browser_session",
+        "shell.run",
+        "pty.access",
+        "dialog.pick",
+        "net.fetch"
+      ],
+      "file": "mods/music-2.1.0.zip",
+      "size": 88894,
+      "sha256": "82080d037719f6053481ad5222d5a807c84ff30b3c52ab0f373b352bb4786aff"
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "version": "1.1.0",
+      "author": "modapp",
+      "description": "A floating notepad with tabs. Notes autosave and come back next launch.",
+      "icon": "sticky_note_2",
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "fs.ensure_dir",
+        "fs.read_dir",
+        "fs.remove"
+      ],
+      "file": "mods/notes-1.1.0.zip",
+      "size": 5162,
+      "sha256": "15746cd5c822b65dff33c1e061029f280e7bb627b6636a345313d985cdeef1e1"
+    }
+  ]
+}
