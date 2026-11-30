@@ -44,8 +44,9 @@ footer{margin-top:64px;color:var(--muted);font-size:14px}
 </head>
 <body>
 <nav aria-label="Documentation">
-  <p class="brand">modapp</p><small>docs for v3.7.0</small>
+  <p class="brand">modapp</p><small>docs for v3.7.1</small>
   <a href="#overview">Overview</a>
+  <a href="#install">Install</a>
   <a href="#run">Run and build</a>
   <a href="#layout">Project layout</a>
   <a href="mods/"><strong>Get mods &rarr;</strong></a>
@@ -74,12 +75,29 @@ footer{margin-top:64px;color:var(--muted);font-size:14px}
 <p>Since v2.0.0 modapp runs on a castLabs build of Electron (44.5.1+wvcus) so DRM sites such as Spotify can play inside the app. Windows and Linux packages are published; macOS is configured but not part of releases. Since v3.2.0 you can install, reorder and delete mods from Settings. Since v3.4.0 macOS builds (Apple Silicon and Intel) are released too.</p>
 <p class="note"><strong>v3.7.0:</strong> modapp now ships with only <strong>Core</strong> (the home page and Settings). Browser, Music, IDE, Calendar and Notes are installed from the <a href="#index">mod index</a>: from <strong>Settings, Mods, Get mods</strong>, from the home page on a fresh install, or with one click on the <a href="mods/">mod site</a>. If you're updating, mods you already have stay installed.</p>
 
+<h2 id="install">Install</h2>
+<p>Windows, macOS and Linux packages are on the <a href="https://github.com/XSamuraiCoder/modapp/releases/latest">latest release</a>. On Linux, one command picks the right one:</p>
+<pre><code>curl -fsSL https://xsamuraicoder.github.io/modapp/install.sh | sh</code></pre>
+<table>
+<tr><th>Your system</th><th>What it installs</th></tr>
+<tr><td>apt (Debian, Ubuntu, Mint, Pop!_OS, ...)</td><td>The <code>.deb</code>, with <code>sudo apt-get install</code>.</td></tr>
+<tr><td>dnf, yum or zypper (Fedora, RHEL, openSUSE, ...)</td><td>The <code>.rpm</code>.</td></tr>
+<tr><td>Anything else (Arch, Void, Gentoo, NixOS, Alpine, Slackware, ...)</td><td>The <code>tar.gz</code>, into <code>~/.local/opt/modapp</code> without root: an app menu entry, the <code>modapp://</code> link handler, the icon, and <code>~/.local/bin/modapp</code>.</td></tr>
+</table>
+<ul>
+<li>Options (after <code>| sh -s --</code>): <code>--tar</code> always uses the tar.gz, <code>--prefix DIR</code> installs it elsewhere, <code>--uninstall</code> removes a tar.gz install (settings and mods in <code>~/.config/modapp</code> are kept).</li>
+<li>Downloaded <code>modapp-&lt;version&gt;.tar.gz</code> yourself? Extract it and run <code>./install.sh</code> inside.</li>
+<li>Every release has a <code>.sha256</code> next to the tar.gz; the installer checks it.</li>
+<li>tar.gz installs update themselves from <strong>Settings, Updates</strong>, like the other builds. If the install folder isn't writable by you (for example under <code>/opt</code>), the update stops and says how to update instead.</li>
+<li>If your kernel doesn't allow unprivileged user namespaces, the installer prints the one <code>sudo</code> command that makes the sandbox helper work.</li>
+</ul>
+
 <h2 id="run">Run and build</h2>
 <pre><code>npm install
 npm start                 # launch in development
 npm test                  # node --test electron/*.test.js
 npm run build:windows     # NSIS installer
-npm run build:linux       # AppImage, deb, rpm</code></pre>
+npm run build:linux       # AppImage, deb, rpm, tar.gz</code></pre>
 <p>A development run loads mods from the project's <code>mods/</code> folder and keeps its settings, mod data and Chromium caches in <code>.dev-data/</code>, so it never touches an installed copy. It never offers updates. Set <code>MODAPP_DEBUG_WEBVIEW=1</code> for webview and DRM diagnostics.</p>
 <p>An installed app keeps its mods in a writable <code>userData/mods</code> folder. Only Core ships inside the app; it is copied there on every launch, so edits to Core are reset on the next start. Every other mod comes from the mod index and is left alone. All platforms use <code>electron/icon.png</code> (square PNG, at least 512&times;512) and electron-builder converts it.</p>
 
@@ -92,6 +110,8 @@ npm run build:linux       # AppImage, deb, rpm</code></pre>
 <tr><td><code>electron/mod-manager.js</code></td><td>Installing (zip, folder, zip URL, GitHub), deleting and ordering mods. Needs <code>adm-zip</code>.</td></tr>
 <tr><td><code>electron/site-permissions.js</code></td><td>Per-site permissions, device pickers, screen sharing and content settings for web views.</td></tr>
 <tr><td><code>electron/downloads.js</code>, <code>guest-browsing.js</code></td><td>Downloads from web views, new-tab requests and browser shortcuts.</td></tr>
+<tr><td><code>build/linux/install.sh</code></td><td>The Linux installer. It ships inside the tar.gz, and a copy is served from this site as <code>install.sh</code>; keep them the same.</td></tr>
+<tr><td><code>electron/tarball-update.js</code></td><td>Updates tar.gz installs, which electron-updater can't: download, SHA-256 check, unpack, swap the folder after quitting.</td></tr>
 <tr><td><code>scripts/build-mod-index.js</code></td><td>Zips every mod except Core and writes <code>index.json</code>; <code>--publish</code> pushes it to the <code>index</code> branch.</td></tr>
 <tr><td><code>electron/update-notes.js</code></td><td>Fetches release notes from GitHub and converts HTML to markdown.</td></tr>
 <tr><td><code>public/js/bootstrap.js</code></td><td>The engine: loads mods, defines <code>ModAPI</code>.</td></tr>
@@ -285,6 +305,7 @@ await term.close();</code></pre>
 <h2 id="changelog">Changelog</h2>
 <table>
 <tr><th>Version</th><th>Date</th><th>Highlights</th></tr>
+<tr><td>3.7.1</td><td>Nov 29</td><td>Linux <code>tar.gz</code> builds for distros without deb or rpm, the <code>install.sh</code> one-line installer, and in-app updates for tar.gz installs.</td></tr>
 <tr><td>3.7.0</td><td>Nov 29</td><td>Only Core ships with the app; the other mods move to the mod index, with Get mods in Settings and on the home page, updates, the <a href="mods/">mod site</a> and <code>modapp://install</code> links. Chrome-style site permissions (local network and apps on this device, sensors, fonts, sound, pop-ups, JavaScript, images, automatic downloads and more). Music: downloads from YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more through yt-dlp, and a working in-app Spotify sign-in.</td></tr>
 <tr><td>3.6.0</td><td>Nov 28</td><td>Rebuilt IDE on Monaco. Browser downloads, site permissions and device pickers.</td></tr>
 <tr><td>3.5.1</td><td>Nov 28</td><td>Browser sign-in fixes: sign-in pages in an in-app popup, Google sign-in.</td></tr>
@@ -306,7 +327,7 @@ await term.close();</code></pre>
 </table>
 
 <h2 id="status">About these docs</h2>
-<p>Updated on Nov 29, 2026, for v3.7.0. This page is the reference; the repository README is a short summary.</p>
+<p>Updated on Nov 29, 2026, for v3.7.1. This page is the reference; the repository README is a short summary.</p>
 <footer>Source: <a href="https://github.com/XSamuraiCoder/modapp">github.com/XSamuraiCoder/modapp</a>. Releases: <a href="https://github.com/XSamuraiCoder/modapp/releases">github.com/XSamuraiCoder/modapp/releases</a>. Mods: <a href="mods/">the mod site</a>.</footer>
 </main>
 </body>
