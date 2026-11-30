@@ -1,6 +1,6 @@
 # modapp
 
-**v3.7.0** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
+**v3.7.1** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
 
 A lightweight desktop app where the bare engine is genuinely bare — a topbar
 and blank space, nothing else — and everything visible comes from mods. The
@@ -48,7 +48,24 @@ npm install
 npm start
 ```
 
-Build installers with `npm run build:windows` or `npm run build:linux`.
+Build installers with `npm run build:windows` or `npm run build:linux` (AppImage, deb, rpm and tar.gz).
+
+### Installing on Linux
+
+```sh
+curl -fsSL https://xsamuraicoder.github.io/modapp/install.sh | sh
+```
+
+The installer uses the `.deb` on apt systems and the `.rpm` on dnf / yum / zypper systems. On every other
+distro (Arch, Void, Gentoo, NixOS, Alpine, ...) it installs the `tar.gz` into `~/.local/opt/modapp` without
+root, adds modapp to the app menu, registers `modapp://` links and links `~/.local/bin/modapp`. You can also
+download `modapp-<version>.tar.gz` yourself, extract it and run `./install.sh` inside it. Options: `--tar`
+(always use the tar.gz), `--prefix DIR`, `--uninstall`.
+
+tar.gz installs update themselves from inside the app (electron-updater can't update a plain folder):
+`electron/tarball-update.js` downloads the new tar.gz, checks it against the release's `.sha256`, and swaps
+the folder after the app quits. Its source is `build/linux/install.sh`; the copy on the docs site
+(`docs` branch, `install.sh`) must be kept the same.
 The app copies Core into Electron's writable `userData/mods` directory on every
 launch; mods from the index are installed there too. Each mod gets a private `userData/mod-data/<mod-id>` folder.
 Imported music stays on the local machine.

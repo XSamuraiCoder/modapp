@@ -105,6 +105,7 @@ jobs:
             dist-electron/*.AppImage
             dist-electron/*.deb
             dist-electron/*.rpm
+            dist-electron/*.tar.gz
             dist-electron/*.blockmap
             dist-electron/latest*.yml
             dist-electron/*.dmg
@@ -122,6 +123,13 @@ jobs:
         with:
           path: dist-electron
           merge-multiple: true
+
+      # tar.gz installs (Linux without deb/rpm) check this before installing or updating.
+      - name: Checksums for the tar.gz
+        run: |
+          cd dist-electron
+          for f in *.tar.gz; do sha256sum "$f" > "$f.sha256"; done
+          cat *.sha256
 
       - name: Publish draft release
         uses: softprops/action-gh-release@v2

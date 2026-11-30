@@ -18,6 +18,7 @@ const { createModManager, parseGithubUrl, parseZipUrl, downloadZipFile, download
 const { createSitePermissions } = require('./site-permissions');
 const { createGuestBrowsing } = require('./guest-browsing');
 const { createDownloads } = require('./downloads');
+const tarballUpdate = require('./tarball-update');
 const { createWorkspaceAccess } = require('./workspace-fs');
 
 // Dev runs use the installed app's data folder (%APPDATA%\modapp: mod data, downloaded Widevine), so they
@@ -818,8 +819,17 @@ ipcMain.handle('mods:reorder', (event, { modId, order }) => {
 // which shows the release notes as markdown); main reports what is available and,
 // when asked, downloads and installs it.
 let updateInstalling = false;
+// tar.gz installs (Linux distros without deb or rpm) are updated by tarball-update.js, not electron-updater.
+const tarballInstall = tarballUpdate.isTarballInstall({ packaged: app.isPackaged });
 
 async function findUpdate() {
+  if (tarballInstall) {
+    return tarballUpdate.findTarballUpdate({
+      repo: repoFromConfig(process.resourcesPath),
+      currentVersion: app.getVersion(),
+      fetchImpl: (url, init) => fetch(url, init),
+    });
+  }
   const result = await autoUpdater.checkForUpdates();
   if (!result) return null;
   // isUpdateAvailable also covers "the latest release is older than what's installed".
@@ -867,6 +877,13 @@ ipcMain.handle('updates:install', async () => {
       return { installed: false, available: false };
     }
     version = update.version;
+    if (tarballInstall) {
+      const installDir = path.dirname(process.execPath);
+      const staging = await tarballUpdate.prepareTarballUpdate(update, { installDir, onProgress: sendProgress });
+      tarballUpdate.scheduleSwap({ installDir, staging });
+      setTimeout(() => app.quit(), 400); // the swap script waits for this process, then starts the new version
+      return { installed: true, available: true, version };
+    }
     autoUpdater.on('download-progress', sendProgress);
     await autoUpdater.downloadUpdate();
   } catch (error) {
