@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-30T02:20:10.578Z",
+  "updated": "2026-12-09T00:40:10.417Z",
   "mods": [
     {
       "id": "browser",
@@ -57,6 +57,23 @@
       "file": "mods/ide-2.0.0.zip",
       "size": 3105502,
       "sha256": "f5600d9b96b43b5481c1accd09a93ca0bfe6b7ad5f6885ab3fa0c769cf3f0e15"
+    },
+    {
+      "id": "modapp-messaging",
+      "name": "Messaging",
+      "version": "1.1.1",
+      "author": "modapp",
+      "description": "Discord, Telegram, WhatsApp and other web messengers in one tab. Every service keeps its own login and keeps running in the background.",
+      "icon": "forum",
+      "permissions": [
+        "webview.access",
+        "pty.access",
+        "fs.read",
+        "fs.write"
+      ],
+      "file": "mods/modapp-messaging-1.1.1.zip",
+      "size": 18699,
+      "sha256": "e3c7da2588ed50b6a6b203d9fe8138a07881a47cdd1dcdd8c42168f9de2cf050"
     },
     {
       "id": "music",
