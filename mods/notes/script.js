@@ -96,6 +96,40 @@
 
   const store = createStore();
   let flushNow = null; // set while the widget is mounted
+  let selectOpen = null; // selects a note in the mounted panel
+  let wantedId = null; // note picked on Home, to select once the panel has loaded
+
+  // ------------------------------------------------------------- home widget
+
+  const home = ModAPI.registerHomeWidget?.({
+    id: 'notes',
+    title: 'Notes',
+    icon: 'sticky_note_2',
+    async render(container) {
+      const notes = normalize(await store.load()).notes.filter((note) => note.title || note.text.trim());
+      for (const note of notes.slice(0, 4)) {
+        const row = el('button', 'home-row');
+        row.type = 'button';
+        const preview = note.text.split('\n').map((line) => line.trim()).filter(Boolean)[note.title ? 0 : 1] || '';
+        row.append(el('span', 'home-row-main', displayTitle(note)), el('span', 'home-row-sub', preview));
+        row.addEventListener('click', () => openNote(note.id));
+        container.appendChild(row);
+      }
+      if (!notes.length) container.appendChild(el('p', 'home-note', 'Nothing written yet.'));
+      const actions = el('div', 'home-actions');
+      const write = el('button', 'home-btn', 'Open notepad');
+      write.type = 'button';
+      write.addEventListener('click', () => openNote(null));
+      actions.appendChild(write);
+      container.appendChild(actions);
+    },
+  });
+
+  function openNote(id) {
+    if (selectOpen) { if (id) selectOpen(id); return; }
+    wantedId = id;
+    ModAPI.openWidget('notes');
+  }
 
   ModAPI.registerWidget({
     id: 'notes',
@@ -150,6 +184,7 @@
         try {
           await store.save({ version: 1, activeId: state.activeId, notes: state.notes });
           if (!lastClosed) setStatus('Saved');
+          home?.refresh();
         } catch (err) {
           dirty = true;
           console.error('[notes] save failed:', err);
@@ -355,6 +390,9 @@
         area.disabled = false;
         updateCount();
         renderTabs();
+        selectOpen = (id) => select(id);
+        if (wantedId) select(wantedId);
+        wantedId = null;
         // Persist the first-run state (and any imported notes.txt) right away.
         if (!data || data.legacyText !== undefined) { dirty = true; flush(); }
         area.focus();
@@ -362,6 +400,7 @@
     },
 
     async onClose() {
+      selectOpen = null;
       if (flushNow) await flushNow();
       flushNow = null;
     },

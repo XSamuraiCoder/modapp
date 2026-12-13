@@ -4,8 +4,8 @@
   "author": "modapp",
   "description": "Home page and Settings.",
   "enabledByDefault": true,
-  "apis": ["api.js", "settings-api.js", "markdown.js"],
+  "apis": ["api.js", "settings-api.js", "home-api.js", "markdown.js"],
   "styles": ["style.css"],
-  "scripts": ["script.js"],
+  "scripts": ["script.js", "developer.js"],
   "permissions": ["settings.read", "settings.write", "fs.ensure_dir", "mods.toggle", "mods.manage"]
 }

@@ -70,6 +70,12 @@ The app copies Core into Electron's writable `userData/mods` directory on every
 launch; mods from the index are installed there too. Each mod gets a private `userData/mod-data/<mod-id>` folder.
 Imported music stays on the local machine.
 
+### Development: smart refresh
+
+Running from source (`npm start` or `npm run dev`), **Ctrl+R** or **F5** reloads only what changed in `mods/`:
+changed mods are reloaded, CSS-only edits are swapped in place, and a change to Core reloads the window on the
+same tab. **Ctrl+Shift+R** reloads the whole window (for `public/` edits). Changes in `electron/` need a restart.
+
 ### Development: live reload
 
 ```sh
@@ -158,12 +164,33 @@ ModAPI.registerWidget({
 // which site.css applies automatically whenever center: true is set.
 
 
+// Add a card to the Home page (this and openTab/openWidget come from the Core mod's home-api.js). render() runs each time Home is shown and after refresh(), always
+// into an empty element; it may be async. Return false to hide the card.
+const home = ModAPI.registerHomeWidget?.({
+  id: 'my-card',
+  title: 'My Mod',
+  icon: 'star',
+  wide: false,       // true = the card spans the whole row
+  render(container) {
+    container.innerHTML = '<button type="button" class="home-row"><span class="home-row-main">Title</span><span class="home-row-sub">detail</span></button>';
+  },
+});
+home?.refresh();     // call when what the card shows has changed
+
+// Switch to a tab, or click a topbar widget's button (closes its panel if already open).
+ModAPI.openTab('my-tab');
+ModAPI.openWidget('my-widget');
+
 // Fully replace how an EXISTING tab renders.
 ModAPI.overrideTab('my-tab', (container) => { container.innerHTML = '<h1>Different now</h1>'; });
 
 // Hook into an existing tab without taking it over.
 ModAPI.onTabActivate('my-tab', (container) => { container.insertAdjacentHTML('beforeend', '<p>added on top</p>'); });
 ```
+
+Home cards can use these classes, styled by Core: `home-row` (with `home-row-main` and `home-row-sub`),
+`home-note`, `home-actions`, `home-btn` and `home-input`. Escape any user data, or build elements with
+`textContent`.
 
 `ModAPI.renderMarkdown(text)` returns safe HTML for a markdown string, and
 `ModAPI.setMarkdown(element, text)` renders it into an element (links open in

@@ -1,6 +1,6 @@
 {
   "name": "Music",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "icon": "music_note",
   "author": "modapp",
   "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads from Spotify (spotDL), YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
@@ -14,7 +14,8 @@
     "style.css"
   ],
   "scripts": [
-    "script.js"
+    "script.js",
+    "download-ui.js"
   ],
   "permissions": [
     "fs.ensure_dir",
@@ -26,6 +27,7 @@
     "webview.access",
     "webview.browser_session",
     "shell.run",
+    "net.fetch",
     "pty.access",
     "dialog.pick",
     "net.fetch"

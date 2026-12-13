@@ -9,13 +9,15 @@ window.MOD_MANIFESTS = [
     "apis": [
       "api.js",
       "settings-api.js",
+      "home-api.js",
       "markdown.js"
     ],
     "styles": [
       "style.css"
     ],
     "scripts": [
-      "script.js"
+      "script.js",
+      "developer.js"
     ],
     "permissions": [
       "settings.read",
@@ -59,7 +61,7 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Calendar",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "calendar_month",
     "description": "Month/Week/Day/Agenda calendar with ICS sync.",
     "enabledByDefault": true,
@@ -110,8 +112,38 @@ window.MOD_MANIFESTS = [
     "enabled": true
   },
   {
+    "id": "modapp-messaging",
+    "name": "Messaging",
+    "version": "1.1.1",
+    "icon": "forum",
+    "author": "modapp",
+    "description": "Discord, Telegram, WhatsApp and other web messengers in one tab. Every service keeps its own login and keeps running in the background.",
+    "repository": "https://github.com/coolprojects123/modapp-messaging",
+    "homepage": "https://github.com/coolprojects123/modapp-messaging",
+    "enabledByDefault": true,
+    "styles": [
+      "style.css",
+      "irc.css"
+    ],
+    "scripts": [
+      "irc.js",
+      "script.js"
+    ],
+    "permissions": [
+      "webview.access",
+      "pty.access",
+      "fs.read",
+      "fs.write"
+    ],
+    "webviewPartitions": [
+      "persist:msg-"
+    ],
+    "core": false,
+    "enabled": true
+  },
+  {
     "name": "Music",
-    "version": "2.1.0",
+    "version": "2.3.0",
     "icon": "music_note",
     "author": "modapp",
     "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads from Spotify (spotDL), YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
@@ -125,7 +157,8 @@ window.MOD_MANIFESTS = [
       "style.css"
     ],
     "scripts": [
-      "script.js"
+      "script.js",
+      "download-ui.js"
     ],
     "permissions": [
       "fs.ensure_dir",
@@ -137,6 +170,7 @@ window.MOD_MANIFESTS = [
       "webview.access",
       "webview.browser_session",
       "shell.run",
+      "net.fetch",
       "pty.access",
       "dialog.pick",
       "net.fetch"
@@ -147,7 +181,7 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Notes",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "icon": "sticky_note_2",
     "author": "modapp",
     "description": "A floating notepad with tabs. Notes autosave and come back next launch.",

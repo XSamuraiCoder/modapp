@@ -67,6 +67,10 @@ const MIME = {
   mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska',
 };
 const FORMATS = ['mp3', 'm4a', 'opus', 'flac', 'ogg', 'wav'];
+const FORMAT_LABELS = {
+  mp3: 'MP3 · plays everywhere', m4a: 'M4A · Apple devices', opus: 'Opus · small files',
+  flac: 'FLAC · lossless, big files', ogg: 'OGG', wav: 'WAV · uncompressed, huge files',
+};
 
 // ---------------------------------------------------------------------------
 // small helpers
@@ -1201,6 +1205,53 @@ function parseDownloadInput(text) {
   return { jobs: [{ kind: 'search', query: value }] };
 }
 
+// ---------------------------------------------------------------------------
+// Public links without Spotify access
+// ---------------------------------------------------------------------------
+// spotDL always asks Spotify's API for a link's songs, and that breaks whenever Spotify blocks spotDL.
+// A public track, album or playlist doesn't need it: Spotify's embed page (the player sites put on
+// their pages) lists its songs to anyone. Each song is then found on YouTube Music and downloaded
+// with yt-dlp, which comes with spotDL. Nothing here signs in or uses a Spotify token.
+
+const EMBED_LIMIT = 100; // the embed page lists at most this many songs of a playlist
+const YTDLP_CONFIG = 'yt-dlp-job.conf';
+const YTDLP_SAVED = 'MODAPP-SAVED ';
+const YTDLP_FORMAT = { mp3: 'mp3', m4a: 'm4a', opus: 'opus', flac: 'flac', ogg: 'vorbis', wav: 'wav' };
+
+// { name, tracks: [{ title, artists, durationMs }] }, or null when the link isn't public (or the page changed).
+async function readPublicSpotify(kind, url) {
+  const id = /\/(?:track|album|playlist)\/([A-Za-z0-9]+)/.exec(url)?.[1];
+  if (!id || !['track', 'album', 'playlist'].includes(kind)) return null;
+  let page;
+  try {
+    const res = await (await native()).net.fetch(`https://open.spotify.com/embed/${kind}/${id}`);
+    if (res.code !== 0) return null;
+    page = res.stdout;
+  } catch { return null; }
+  const json = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(page)?.[1];
+  let entity;
+  try { entity = JSON.parse(json).props.pageProps.state.data.entity; } catch { return null; }
+  if (!entity) return null;
+  if (kind === 'track') {
+    const artists = (entity.artists || []).map((a) => a.name).filter(Boolean).join(', ');
+    return entity.name ? { name: '', tracks: [{ title: entity.name, artists, durationMs: entity.duration }] } : null;
+  }
+  const tracks = (entity.trackList || [])
+    .filter((t) => t.title && t.isPlayable !== false)
+    .map((t) => ({ title: t.title, artists: t.subtitle || '', durationMs: t.duration }));
+  return tracks.length ? { name: entity.name || '', tracks } : null;
+}
+
+// A file name like spotDL's "{artists} - {title}", minus characters Windows doesn't allow.
+function safeFileName(text) {
+  return String(text).replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 180);
+}
+
+// One value in a yt-dlp config file (read with shell-like quoting, never by a shell).
+function confArg(value) {
+  return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, ' ')}"`;
+}
+
 const downloads = {
   jobs: [],          // { id, query, kind, format, target, status, total, done, skipped, failed, listName, log[], errors[], notes:Set, controller }
   running: false,
@@ -1227,11 +1278,18 @@ const downloads = {
     return id && secret ? ['--client-id', id, '--client-secret', secret] : [];
   },
 
+  // With your own Spotify app set up, every spotDL run uses the official Web API through it. spotDL's
+  // default connection is often blocked, and its shared official app keeps hitting Spotify's limit.
+  spotifyArgs() {
+    const own = this.clientArgs();
+    return own.length ? ['--use-official-api', ...own] : [];
+  },
+
   // The sign-in, for the runs that need it (Liked Songs, private playlists). Without it spotDL reads public
   // links without Spotify's official Web API, so they keep working while Spotify has the shared spotDL app
   // blocked (429 QUOTA_EXCEEDED for a day), which happens often.
   authArgs() {
-    return this.signedIn() ? ['--user-auth', '--cache-path', SPOTIFY_TOKEN_FILE, ...this.clientArgs()] : [];
+    return this.signedIn() ? ['--user-auth', '--cache-path', SPOTIFY_TOKEN_FILE] : [];
   },
 
   // Runs spotDL with --user-auth on a throwaway lookup. spotDL (spotipy) starts a small server on
@@ -1270,7 +1328,7 @@ const downloads = {
       else if (/invalid_client|not registered|INVALID_REDIRECT|access_denied|Error|Exception|Traceback/i.test(line)) problem = line.trim();
       this.emit('account');
     };
-    const args = ['url', SIGN_IN_PROBE, '--user-auth', '--cache-path', SPOTIFY_TOKEN_FILE, ...this.clientArgs()]
+    const args = ['url', SIGN_IN_PROBE, '--user-auth', '--cache-path', SPOTIFY_TOKEN_FILE, ...this.spotifyArgs()]
       .map((a) => quoteArg(a, info.windows));
     let exited = false;
     const browserEnv = info.windows ? '' : 'BROWSER=echo ';
@@ -1310,7 +1368,7 @@ const downloads = {
       const api = await native();
       const info = await getShellInfo();
       const controller = {};
-      const args = ['url', SIGN_IN_PROBE, '--user-auth', '--cache-path', SPOTIFY_TOKEN_FILE, ...this.clientArgs()]
+      const args = ['url', SIGN_IN_PROBE, '--user-auth', '--cache-path', SPOTIFY_TOKEN_FILE, ...this.spotifyArgs()]
         .map((a) => quoteArg(a, info.windows));
       let exited = false;
       // BROWSER=echo: if the saved sign-in no longer works, don't pop a browser open in the background.
@@ -1385,8 +1443,26 @@ const downloads = {
     if (this.account.status === 'unknown') await this.checkAccount();
     if (job.kind === 'saved' && !this.signedIn()) {
       job.notes.add('needs-sign-in');
-      throw new Error('Liked Songs needs you to sign in to Spotify first (Download setup → Spotify account).');
+      throw new Error('Liked Songs needs you to sign in to Spotify first (Settings → Spotify account, below).');
     }
+    if (job.kind === 'search' || ['track', 'album', 'playlist'].includes(job.kind)) {
+      if (!store.config.ytdlpCommand) await this.detectYtdlp();
+      if (store.config.ytdlpCommand) {
+        job.status = 'running';
+        // Until the terminal starts, Cancel only has to stop the song-list lookup.
+        job.controller.cancel = () => { job.controller.cancelled = true; };
+        this.emit('jobs');
+        const pub = job.kind === 'search' ? { name: '', tracks: [{ search: job.query }] } : await readPublicSpotify(job.kind, job.query);
+        // A playlist cut off at the embed page's limit still goes through spotDL when it has a way into
+        // Spotify, to get every song.
+        const cutOff = job.kind === 'playlist' && pub?.tracks.length >= EMBED_LIMIT;
+        if (pub && (!cutOff || !(this.signedIn() || store.config.spotifyClientId))) {
+          if (cutOff) job.notes.add('first-100');
+          return this.runPublic(job, pub);
+        }
+      }
+    }
+
     const api = await native();
     const info = await getShellInfo();
     job.status = 'running';
@@ -1409,6 +1485,7 @@ const downloads = {
         '--m3u', M3U_FILE,
         '--simple-tui',
         '--print-errors',
+        ...this.spotifyArgs(),
         ...(useAuth ? this.authArgs() : []),
       ].map((a) => quoteArg(a, info.windows));
       job.usedAuth = useAuth && this.signedIn();
@@ -1442,6 +1519,91 @@ const downloads = {
     player.pruneMissing();
   },
 
+  // Downloads songs one by one from YouTube Music with yt-dlp. Each song's options go in a config
+  // file, so titles never pass through the shell.
+  async runPublic(job, list) {
+    const api = await native();
+    const info = await getShellInfo();
+    await api.fs.ensureDir(LIBRARY_DIR);
+    const ext = job.format === 'ogg' ? 'ogg' : job.format;
+    const tools = await findSpotdlTools(); // spotDL's own FFmpeg and Deno, when it installed them
+    const command = `${store.config.ytdlpCommand} --ignore-config --config-locations ${quoteArg(YTDLP_CONFIG, info.windows)}`;
+    if (list.name && !job.listName) job.listName = list.name;
+    // A single song is shown by its name. (Only albums and playlists become playlists, so this is just a label.)
+    if (job.kind === 'track' && !job.listName && list.tracks[0]?.title) job.listName = `${list.tracks[0].artists} - ${list.tracks[0].title}`;
+    job.total = list.tracks.length;
+    job.done = 0;
+    this.emit('jobs');
+
+    const files = [];
+    for (const track of list.tracks) {
+      if (job.controller.cancelled) break;
+      const name = track.search ? '' : safeFileName(`${track.artists} - ${track.title}`);
+      if (name && store.byFile.has(`${name}.${ext}`)) {
+        files.push(`${name}.${ext}`);
+        job.done += 1; job.skipped += 1;
+        this.emit('jobs');
+        continue;
+      }
+      const query = track.search || `${track.artists} ${track.title}`;
+      const output = name
+        ? `${LIBRARY_DIR}/${name.replace(/%/g, '%%')}.%(ext)s`
+        : `${LIBRARY_DIR}/%(artist,creator,uploader)s - %(track,title)s.%(ext)s`;
+      const seconds = track.durationMs ? Math.round(track.durationMs / 1000) : 0;
+      // The best of the first few song results whose length matches Spotify's (±15 s); then, if none
+      // does, simply the top result.
+      const attempts = seconds ? [`duration >= ${seconds - 15} & duration <= ${seconds + 15}`, null] : [null];
+      let saved = null;
+      for (const filter of attempts) {
+        const lines = [
+          confArg(`https://music.youtube.com/search?q=${encodeURIComponent(query)}#songs`),
+          '--playlist-items', filter ? '1:5' : '1',
+          ...(filter ? ['--match-filter', confArg(filter)] : []),
+          '--max-downloads', '1',
+          '-x', '--audio-format', YTDLP_FORMAT[job.format] || 'mp3', '--audio-quality', '0',
+          '--embed-metadata',
+          ...(ext === 'wav' ? [] : ['--embed-thumbnail']),
+          '--parse-metadata', confArg(':(?P<meta_description>)'),
+          '--parse-metadata', confArg(':(?P<meta_synopsis>)'),
+          '--no-overwrites', '--no-progress', '--newline',
+          ...(tools.ffmpeg ? ['--ffmpeg-location', confArg(tools.ffmpeg)] : []),
+          ...(tools.deno ? ['--js-runtimes', confArg(`deno:${tools.deno}`)] : []),
+          '-o', confArg(output),
+          '--print', confArg(`after_move:${YTDLP_SAVED}%(filepath)s`),
+        ];
+        await api.fs.writeFile(YTDLP_CONFIG, lines.join('\n') + '\n');
+        const result = await runInTerminal(command, {
+          controller: job.controller,
+          onLine: (text) => {
+            const line = text.trimEnd();
+            job.log.push(line);
+            if (job.log.length > 400) job.log.splice(0, job.log.length - 400);
+            if (line.startsWith(YTDLP_SAVED)) saved = baseName(line.slice(YTDLP_SAVED.length).trim());
+            else if (/is not recognized as an internal or external command|command not found|No module named yt_dlp/i.test(line)) job.notes.add('no-ytdlp');
+            else if (/FFmpeg|ffprobe/i.test(line) && /not found|not installed/i.test(line)) job.notes.add('ffmpeg');
+            else if (/^ERROR:/.test(line)) { job.errors.push(line.trim()); if (job.errors.length > 30) job.errors.shift(); }
+          },
+        });
+        if (saved || result.cancelled || job.notes.has('no-ytdlp') || job.notes.has('ffmpeg')) break;
+      }
+      if (job.notes.has('no-ytdlp') || job.notes.has('ffmpeg') || job.controller.cancelled) break;
+      if (saved) files.push(saved);
+      else job.errors.push(`Not found on YouTube Music: ${track.search || `${track.artists} - ${track.title}`}`);
+      job.done += 1;
+      this.emit('jobs');
+    }
+    try { await api.fs.removeFile(YTDLP_CONFIG); } catch { /* already gone */ }
+
+    await store.scan();
+    const present = [...new Set(files)].filter((f) => store.byFile.has(f));
+    if (job.controller.cancelled) job.status = 'cancelled';
+    else if (job.notes.has('no-ytdlp') || job.notes.has('ffmpeg')) job.status = 'failed';
+    else job.status = present.length ? 'done' : 'failed';
+    if (present.length) await this.fileIntoPlaylist(job, present);
+    job.files = present;
+    player.pruneMissing();
+  },
+
   // ---- yt-dlp: every link that isn't Spotify ----
   // YouTube, SoundCloud, Bandcamp and the rest are handed to yt-dlp as is. Deezer and Apple Music links
   // are turned into a track list first (public APIs), and each song is downloaded from a YouTube Music
@@ -1452,7 +1614,7 @@ const downloads = {
     if (!store.config.ytdlpCommand) await this.detectYtdlp();
     if (!store.config.ytdlpCommand) {
       job.notes.add('no-ytdlp');
-      throw new Error('yt-dlp isn\'t set up. Use "Find yt-dlp" in Download setup below.');
+      throw new Error('yt-dlp isn\'t set up. Use "Find yt-dlp" in Settings below.');
     }
     const api = await native();
     const info = await getShellInfo();
@@ -1521,7 +1683,7 @@ const downloads = {
     } else if (/has already been downloaded/.test(line)) {
       job.skipped += 1;
     } else if (/ffprobe and ffmpeg not found|ffmpeg not found|ffmpeg-location/i.test(line)) {
-      if (!job.notes.has('ffmpeg')) job.errors.push('FFmpeg is missing. Install it (Download setup → Install FFmpeg), then try again.');
+      if (!job.notes.has('ffmpeg')) job.errors.push('FFmpeg is missing. Install it (Settings → Advanced → Install FFmpeg), then try again.');
       job.notes.add('ffmpeg');
     } else if (/No supported JavaScript runtime/i.test(line)) {
       job.notes.add('deno');
@@ -1654,7 +1816,11 @@ const downloads = {
       job.errors.push(`Spotify has blocked ${store.config.spotifyClientId ? 'your Spotify app' : 'spotDL\'s shared Spotify app'} for about ${Math.ceil(Number(m[1]) / 3600)} h (too many requests).`);
       job.quotaStopped = true;
       job.controller.cancel?.();
-    } else if (/rate.?limit|rate\/request limit|429|Retry after|Retry will occur|QUOTA_EXCEEDED/i.test(line)) {
+    } else if (/Could not get session auth tokens/i.test(line)) {
+      // spotDL's default way into Spotify (pretending to be the web player) was refused by Spotify.
+      job.notes.add('spotify-blocked');
+      job.errors.push(`Spotify refused spotDL's default connection ("Could not get session auth tokens").`);
+    } else if (/rate.?limit|rate\/request limit|429|Retry after|Retry will occur after|QUOTA_EXCEEDED/i.test(line)) {
       job.notes.add('ratelimit');
     } else if (/invalid_client|INVALID_CLIENT|not registered in the developer dashboard/i.test(line)) {
       job.notes.add('auth-refused');
@@ -2362,7 +2528,7 @@ function render(container) {
   let creatingPlaylist = false;
   let seeking = false;
   let streamingHandle = null;
-  let downloadRendered = false;
+  let downloadUi = null;        // download-ui.js, built the first time the Download tab opens
   let menuEl = null;
 
   // ---- video element lives in the library view ----
@@ -2382,7 +2548,9 @@ function render(container) {
     // Streaming pages have their own player controls, so ours would just take up space.
     container.classList.toggle('mx-streaming-active', name === 'streaming');
     if (name === 'streaming') openQueue(false); // the player bar (and its queue) is hidden there
-    if (name === 'download' && !downloadRendered) { downloadRendered = true; renderDownload(); }
+    if (name === 'download' && !downloadUi) {
+      downloadUi = window.ModAPI.musicMod.createDownloadTab(downloadView, { signInWindow: () => signInWindow, syncSignInWindow });
+    }
     if (name === 'streaming' && !streamingHandle) {
       streamingHandle = window.ModAPI.musicMod.mountStreamingView(streamingView);
     } else {
@@ -3052,528 +3220,6 @@ function render(container) {
   };
   document.addEventListener('keydown', onKey);
 
-  // ---------------- download view ----------------
-  function renderDownload() {
-    downloadView.innerHTML = `
-      <div class="mx-dl">
-        <div class="mx-card">
-          <h3>${icon('download')}Download music</h3>
-          <p class="mx-muted">Paste a song, album or playlist link (several at once is fine), or type <b>liked songs</b> for your Spotify Liked Songs. Each song is saved to your library with its tags and cover art.</p>
-          <div class="mx-dl-sources">
-            <span class="mx-dl-source" title="Through spotDL">Spotify</span>
-            <span class="mx-dl-source" title="Track list from Deezer, songs from YouTube Music (yt-dlp)">Deezer</span>
-            <span class="mx-dl-source" title="Track list from Apple Music, songs from YouTube Music (yt-dlp)">Apple Music</span>
-            <span class="mx-dl-source" title="Through yt-dlp">YouTube &amp; YouTube Music</span>
-            <span class="mx-dl-source" title="Through yt-dlp">SoundCloud</span>
-            <span class="mx-dl-source" title="Through yt-dlp">Bandcamp</span>
-            <span class="mx-dl-source" title="Through yt-dlp: any site it supports">Mixcloud, Audiomack &amp; more</span>
-          </div>
-          <div class="mx-dl-form">
-            <textarea class="mx-dl-input" rows="2" placeholder="https://open.spotify.com/playlist/…   https://music.youtube.com/playlist?list=…   https://soundcloud.com/…/sets/…"></textarea>
-            <div class="mx-dl-options">
-              <label>Format
-                <select class="mx-dl-format">${FORMATS.map((f) => `<option value="${f}">${f.toUpperCase()}</option>`).join('')}</select>
-              </label>
-              <label>Save to
-                <select class="mx-dl-target"></select>
-              </label>
-              <button class="mx-btn mx-btn-primary mx-dl-go">${icon('download')}Download</button>
-            </div>
-            <div class="mx-dl-error" hidden></div>
-            <div class="mx-dl-hint"></div>
-          </div>
-        </div>
-
-        <div class="mx-card mx-sp-card">
-          <div class="mx-card-head">
-            <h3>${icon('queue_music')}Your Spotify playlists</h3>
-            <div class="mx-sp-head-actions"></div>
-          </div>
-          <div class="mx-sp-body"></div>
-        </div>
-
-        <div class="mx-card mx-jobs-card">
-          <div class="mx-card-head">
-            <h3>${icon('list')}Downloads</h3>
-            <button class="mx-btn mx-btn-ghost mx-dl-clear" hidden>Clear finished</button>
-          </div>
-          <div class="mx-jobs"></div>
-        </div>
-
-        <div class="mx-card mx-setup">
-          <div class="mx-card-head">
-            <h3>${icon('build')}Download setup</h3>
-            <span class="mx-setup-status"></span>
-          </div>
-          <div class="mx-setup-body"></div>
-        </div>
-      </div>
-    `;
-
-    const input = $(downloadView, '.mx-dl-input');
-    const formatSel = $(downloadView, '.mx-dl-format');
-    const targetSel = $(downloadView, '.mx-dl-target');
-    const errorEl = $(downloadView, '.mx-dl-error');
-    formatSel.value = FORMATS.includes(store.config.format) ? store.config.format : 'mp3';
-
-    function renderTargets() {
-      const current = targetSel.value || store.config.target || 'auto';
-      targetSel.innerHTML = `
-        <option value="auto">Album / playlist → new playlist</option>
-        <option value="none">Library only</option>
-        ${store.playlists.length ? `<optgroup label="Add to playlist">${store.playlists.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('')}</optgroup>` : ''}
-      `;
-      targetSel.value = [...targetSel.options].some((o) => o.value === current) ? current : 'auto';
-    }
-    renderTargets();
-
-    const submit = () => {
-      const parsed = parseDownloadInput(input.value);
-      errorEl.hidden = !parsed.error;
-      errorEl.textContent = parsed.error || '';
-      if (parsed.error) return;
-      store.config.format = formatSel.value;
-      store.config.target = targetSel.value === 'auto' || targetSel.value === 'none' ? targetSel.value : store.config.target;
-      store.saveConfig().catch(() => {});
-      downloads.add(parsed.jobs, formatSel.value, targetSel.value);
-      input.value = '';
-    };
-    $(downloadView, '.mx-dl-go').addEventListener('click', submit);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
-    input.addEventListener('input', () => renderDownloadHint());
-    renderDownloadHint();
-    $(downloadView, '.mx-dl-clear').addEventListener('click', () => downloads.clearFinished());
-
-    const targetsListener = (what) => { if (what === 'playlists') renderTargets(); };
-    store.listeners.add(targetsListener);
-    cleanups.push(() => store.listeners.delete(targetsListener));
-    const spotifyListener = () => renderSpotifyPlaylists();
-    spotifyLibrary.listeners.add(spotifyListener);
-    cleanups.push(() => spotifyLibrary.listeners.delete(spotifyListener));
-
-    renderJobs();
-    renderSetup();
-    renderSpotifyPlaylists();
-    if (!store.config.command && !store.config.detectFailed) downloads.detect();
-    else if (!store.config.ytdlpCommand && !store.config.ytdlpDetectFailed) downloads.detectYtdlp();
-    downloads.checkAccount();
-  }
-
-  // ---------------- your Spotify playlists ----------------
-  let spotifyFilter = 'private'; // 'private' | 'all'
-
-  function queueSpotifyDownload(kind, query) {
-    const format = $(downloadView, '.mx-dl-format').value;
-    const target = $(downloadView, '.mx-dl-target').value;
-    downloads.add([{ kind, query }], FORMATS.includes(format) ? format : 'mp3', target || 'auto');
-  }
-
-  // 'queued' | 'running' | 'done' | 'failed' | '' for the newest download of this link.
-  function jobStateFor(query) {
-    const job = [...downloads.jobs].reverse().find((j) => j.query === query);
-    return job ? job.status : '';
-  }
-
-  function openOwnAppSetup() {
-    const details = [...downloadView.querySelectorAll('.mx-account details')].find((d) => /own Spotify app/.test(d.querySelector('summary')?.textContent || ''));
-    if (!details) return;
-    details.open = true;
-    details.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    details.querySelector('[data-account="client-id"]')?.focus({ preventScroll: true });
-  }
-
-  function timeAgo(ms) {
-    const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
-    if (s < 60) return 'just now';
-    if (s < 3600) return `${Math.round(s / 60)} min ago`;
-    if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-    return `${Math.round(s / 86400)} d ago`;
-  }
-
-  // "title|first artist", loosely: lower case, no brackets or punctuation. Library files from spotDL carry
-  // Spotify's own tags, so this matches them well enough to mark songs you already have.
-  const looseKey = (title, artist) => {
-    const clean = (v) => String(v || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    const first = String(artist || '').split(/,|\/|&|;| feat\.? | ft\.? /i)[0];
-    return `${clean(title)}|${clean(first)}`;
-  };
-  function libraryKeys() {
-    const keys = new Set();
-    for (const t of store.tracks) { const d = store.display(t.file); keys.add(looseKey(d.title, d.artist)); }
-    return keys;
-  }
-
-  const expandedLists = new Set(); // playlist ids (or 'saved') whose songs are shown
-
-  function renderSpotifyPlaylists() {
-    if (!downloadRendered) return;
-    const body = $(downloadView, '.mx-sp-body');
-    const head = $(downloadView, '.mx-sp-head-actions');
-    const lib = spotifyLibrary;
-    const account = downloads.account.status;
-    head.innerHTML = '';
-
-    if (account !== 'signed-in') {
-      body.innerHTML = account === 'unknown' || account === 'signing-in'
-        ? `<div class="mx-muted mx-sp-empty">${icon('progress_activity', 'mx-spin')}${account === 'signing-in' ? 'Waiting for the Spotify sign-in…' : 'Checking your Spotify sign-in…'}</div>`
-        : `<div class="mx-sp-empty">
-             <span class="mx-muted">Sign in to Spotify to see your private playlists and Liked Songs here, each with a Download button.</span>
-             <button class="mx-btn mx-btn-primary" data-sp="signin" ${store.config.command ? '' : 'disabled'}>${icon('login')}Sign in to Spotify</button>
-           </div>`;
-      body.querySelector('[data-sp="signin"]')?.addEventListener('click', () => downloads.signIn());
-      return;
-    }
-    // First time this session: show the saved copy right away, then check Spotify if it's old.
-    if (lib.status === 'idle' && !lib.refreshing) {
-      body.innerHTML = `<div class="mx-muted mx-sp-empty">${icon('progress_activity', 'mx-spin')}Loading your playlists…</div>`;
-      lib.loadCache().then(() => {
-        if (!lib.hasData() || lib.isStale()) lib.load();
-        else lib.syncContents();
-      });
-      return;
-    }
-    if (lib.status === 'loading' || (lib.status === 'idle' && lib.refreshing)) {
-      body.innerHTML = `<div class="mx-muted mx-sp-empty">${icon('progress_activity', 'mx-spin')}Loading your playlists…</div>`;
-      return;
-    }
-
-    const customApp = !!(store.config.spotifyClientId && store.config.spotifyClientSecret);
-    const errorBlock = () => {
-      if (!lib.error) return '';
-      const quota = lib.errorKind === 'quota' && !customApp;
-      return `
-        <div class="mx-sp-error">
-          <div class="mx-setup-msg error">${icon('error', 'mx-inline-icon')} ${escapeHtml(lib.error)}</div>
-          ${quota ? `<p class="mx-muted mx-small">spotDL's built-in Spotify app is shared by everyone who uses spotDL, so Spotify regularly blocks it for a day at a time. Your sign-in is fine, but while the block lasts this list, Liked Songs and private playlists can't be read. Public links (pasted above) still download. Your own free Spotify app gets its own limit and fixes this: it takes about two minutes, then sign in again.</p>` : ''}
-          ${lib.hasData() ? `<p class="mx-muted mx-small">Showing your saved copy from ${escapeHtml(timeAgo(lib.updatedAt))}.</p>` : ''}
-          <div class="mx-setup-row">
-            ${quota ? `<button class="mx-btn mx-btn-primary" data-sp="own-app">${icon('key')}Use my own Spotify app</button>` : ''}
-            ${lib.errorKind === 'auth' ? `<button class="mx-btn mx-btn-primary" data-sp="signin">${icon('login')}Sign in again</button>` : ''}
-            <button class="mx-btn" data-sp="retry" ${lib.refreshing ? 'disabled' : ''}>${icon('refresh')}Try again</button>
-          </div>
-        </div>`;
-    };
-    const wireErrorBlock = () => {
-      body.querySelector('[data-sp="own-app"]')?.addEventListener('click', openOwnAppSetup);
-      body.querySelector('[data-sp="signin"]')?.addEventListener('click', () => downloads.signIn());
-      body.querySelector('[data-sp="retry"]')?.addEventListener('click', () => lib.load());
-    };
-
-    if (lib.status === 'error') {
-      body.innerHTML = errorBlock();
-      wireErrorBlock();
-      return;
-    }
-
-    // ready (from Spotify, or from the saved copy)
-    const privateLists = lib.playlists.filter((p) => p.isPrivate);
-    const shown = spotifyFilter === 'private' ? privateLists : lib.playlists;
-    const pendingPrivate = privateLists.filter((p) => !['queued', 'running'].includes(jobStateFor(p.url)));
-    head.innerHTML = `
-      <div class="mx-chips" role="tablist">
-        <button class="mx-chip ${spotifyFilter === 'private' ? 'active' : ''}" data-sp-filter="private">${icon('lock')}Private <span>${privateLists.length}</span></button>
-        <button class="mx-chip ${spotifyFilter === 'all' ? 'active' : ''}" data-sp-filter="all">All <span>${lib.playlists.length}</span></button>
-      </div>
-      <button class="mx-icon-btn" data-sp="refresh" title="Check Spotify for changes" ${lib.refreshing ? 'disabled' : ''}>${icon(lib.refreshing ? 'progress_activity' : 'refresh', lib.refreshing ? 'mx-spin' : '')}</button>`;
-    head.querySelectorAll('[data-sp-filter]').forEach((b) => b.addEventListener('click', () => { spotifyFilter = b.dataset.spFilter; renderSpotifyPlaylists(); }));
-    head.querySelector('[data-sp="refresh"]').addEventListener('click', () => lib.load());
-
-    const owned = libraryKeys();
-    const rowState = (query) => {
-      const state = jobStateFor(query);
-      if (state === 'queued' || state === 'running') return `<span class="mx-sp-state">${icon('progress_activity', 'mx-spin')}${state === 'queued' ? 'Queued' : 'Downloading'}</span>`;
-      const label = state === 'done' ? 'Again' : 'Download';
-      return `${state === 'done' ? `<span class="mx-sp-state ok">${icon('check_circle')}Done</span>` : ''}<button class="mx-btn mx-btn-ghost" data-sp-dl>${icon('download')}${label}</button>`;
-    };
-    const countText = (n) => (n == null ? '' : `${n} song${n === 1 ? '' : 's'}`);
-    const haveText = (id) => {
-      const tracks = lib.contents[id]?.tracks;
-      if (!tracks?.length) return '';
-      const have = tracks.filter((t) => owned.has(looseKey(t.name, t.artists))).length;
-      return have ? `${have} in your library` : '';
-    };
-
-    const songsBlock = (id) => {
-      if (!expandedLists.has(id)) return '';
-      const cached = lib.contents[id];
-      const loading = lib.fetching.has(id);
-      if (!cached) {
-        if (lib.contentErrors[id]) return `<div class="mx-sp-songs"><div class="mx-setup-msg error">${escapeHtml(lib.contentErrors[id])}</div></div>`;
-        return `<div class="mx-sp-songs"><div class="mx-muted mx-sp-empty">${icon('progress_activity', 'mx-spin')}Loading songs…</div></div>`;
-      }
-      const songs = cached.tracks.map((t, i) => {
-        const have = owned.has(looseKey(t.name, t.artists));
-        return `
-          <div class="mx-sp-song ${have ? 'have' : ''}" ${have ? 'title="Already in your library"' : ''}>
-            <span class="mx-sp-song-num">${i + 1}</span>
-            <span class="mx-sp-song-text"><span class="mx-sp-song-title">${escapeHtml(t.name)}</span><span class="mx-sp-song-artist">${escapeHtml(t.artists)}${t.local ? ' · local file' : ''}</span></span>
-            <span class="mx-sp-song-dur">${t.durationMs ? formatTime(t.durationMs / 1000) : ''}</span>
-            <span class="mx-sp-song-have">${have ? icon('check_circle') : ''}</span>
-          </div>`;
-      }).join('');
-      const note = `${loading ? `${icon('progress_activity', 'mx-spin')}Updating · ` : ''}Saved ${escapeHtml(timeAgo(cached.fetchedAt))}${lib.contentErrors[id] ? ` · couldn't update: ${escapeHtml(lib.contentErrors[id])}` : ''}`;
-      return `<div class="mx-sp-songs">${songs || '<div class="mx-muted mx-sp-empty">No songs.</div>'}<div class="mx-sp-songs-note">${note}</div></div>`;
-    };
-
-    const listRow = ({ id, kind, query, art, name, isPrivate, sub }) => `
-      <div class="mx-sp-row ${expandedLists.has(id) ? 'open' : ''}" data-id="${escapeHtml(id)}" data-kind="${kind}" data-query="${escapeHtml(query)}">
-        <button class="mx-icon-btn mx-sp-toggle" data-sp-toggle title="${expandedLists.has(id) ? 'Hide songs' : 'Show songs'}">${icon('chevron_right')}</button>
-        ${art}
-        <div class="mx-sp-text" data-sp-toggle>
-          <div class="mx-sp-name">${escapeHtml(name)}${isPrivate ? ` ${icon('lock', 'mx-inline-icon')}` : ''}</div>
-          <div class="mx-sp-sub">${escapeHtml(sub.filter(Boolean).join(' · '))}</div>
-        </div>
-        <div class="mx-sp-actions">${rowState(query)}</div>
-      </div>
-      ${songsBlock(id)}`;
-
-    const rows = [];
-    if (lib.likedTotal != null) {
-      rows.push(listRow({
-        id: 'saved', kind: 'saved', query: 'saved', name: 'Liked Songs', isPrivate: true,
-        art: `<span class="mx-sp-art mx-sp-liked">${icon('favorite')}</span>`,
-        sub: [countText(lib.likedTotal), haveText('saved')],
-      }));
-    }
-    for (const p of shown) {
-      rows.push(listRow({
-        id: p.id, kind: 'playlist', query: p.url, name: p.name, isPrivate: p.isPrivate,
-        art: `<span class="mx-sp-art">${p.image ? `<img src="${escapeHtml(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : icon('queue_music')}</span>`,
-        sub: [p.ownedByMe ? 'Yours' : `by ${p.owner}`, p.collaborative ? 'Collaborative' : '', countText(p.total), haveText(p.id)],
-      }));
-    }
-
-    const status = lib.refreshing
-      ? `${icon('progress_activity', 'mx-spin')}Checking Spotify for changes…`
-      : `Updated ${escapeHtml(timeAgo(lib.updatedAt))}`;
-    body.innerHTML = `
-      ${errorBlock()}
-      <p class="mx-muted mx-small mx-sp-who">${lib.me ? `Signed in as <b>${escapeHtml(lib.me.name)}</b> · ` : ''}${status}. Private playlists and their songs are saved on this computer, so they show up even when Spotify is unavailable.</p>
-      ${rows.length ? `<div class="mx-sp-list">${rows.join('')}</div>` : ''}
-      ${!shown.length ? `<div class="mx-muted mx-sp-empty">${spotifyFilter === 'private' ? 'You have no private playlists.' : 'You have no playlists.'}</div>` : ''}
-      ${spotifyFilter === 'private' && pendingPrivate.length > 1 ? `<div class="mx-setup-row"><button class="mx-btn" data-sp="all-private">${icon('download')}Download all ${pendingPrivate.length} private playlists</button></div>` : ''}
-      <p class="mx-muted mx-small">Downloads use the format and "Save to" choice above. Playlists made by Spotify (Discover Weekly, Daily Mix) are left out: Spotify doesn't let spotDL read them.</p>`;
-    wireErrorBlock();
-
-    // Keep the scroll position of the list across re-renders (progress updates re-render often).
-    const list = body.querySelector('.mx-sp-list');
-    if (list) list.scrollTop = renderSpotifyPlaylists.scroll || 0;
-    list?.addEventListener('scroll', () => { renderSpotifyPlaylists.scroll = list.scrollTop; });
-
-    body.querySelectorAll('[data-sp-toggle]').forEach((el) => el.addEventListener('click', () => {
-      const id = el.closest('.mx-sp-row').dataset.id;
-      if (expandedLists.has(id)) expandedLists.delete(id);
-      else {
-        expandedLists.add(id);
-        if (!lib.contents[id] || lib.needsContents(id)) lib.fetchContents(id);
-      }
-      renderSpotifyPlaylists();
-    }));
-    body.querySelectorAll('[data-sp-dl]').forEach((b) => b.addEventListener('click', () => {
-      const row = b.closest('.mx-sp-row');
-      queueSpotifyDownload(row.dataset.kind, row.dataset.query);
-    }));
-    body.querySelector('[data-sp="all-private"]')?.addEventListener('click', () => {
-      if (!window.confirm(`Download all ${pendingPrivate.length} private playlists? Each one becomes a playlist in your library.`)) return;
-      for (const p of pendingPrivate) queueSpotifyDownload('playlist', p.url);
-    });
-  }
-
-  // What the pasted links need: the sign-in state, and a warning for playlists Spotify won't hand out.
-  function renderDownloadHint() {
-    if (!downloadRendered) return;
-    const hint = $(downloadView, '.mx-dl-hint');
-    const parsed = parseDownloadInput($(downloadView, '.mx-dl-input').value);
-    const jobs = parsed.jobs || [];
-    const signedIn = downloads.signedIn();
-    const lines = [];
-    if (jobs.some((j) => j.kind === 'saved')) {
-      lines.push(signedIn
-        ? { ok: true, text: 'Liked Songs will be downloaded from your signed-in Spotify account.' }
-        : { ok: false, text: 'Liked Songs needs you to sign in to Spotify (Download setup → Spotify account, below).' });
-    }
-    if (jobs.some((j) => j.kind === 'playlist' && SPOTIFY_MADE_PLAYLIST.test(j.query))) {
-      lines.push({ ok: false, text: 'This looks like a playlist made by Spotify (Discover Weekly, Daily Mix, editorial lists). Spotify usually won\'t let spotDL read these, even when signed in. Copy the songs into your own playlist and download that instead.' });
-    } else if (jobs.some((j) => j.kind === 'playlist')) {
-      lines.push(signedIn
-        ? { ok: true, text: 'Signed in to Spotify: private playlists you own or follow will work too.' }
-        : { ok: null, text: 'Public playlists work as is. If this one is private, sign in to Spotify in Download setup below first.' });
-    }
-    if (jobs.some((j) => j.source && j.source !== 'spotdl') && !store.config.ytdlpCommand) {
-      lines.push({ ok: false, text: 'Links other than Spotify need yt-dlp. Set it up in Download setup below.' });
-    }
-    if (jobs.some((j) => j.source === 'deezer' || j.source === 'apple')) {
-      lines.push({ ok: null, text: 'Deezer and Apple Music are DRM-protected: their track list is read, and each song is downloaded from YouTube Music.' });
-    }
-    if (parsed.warning) lines.push({ ok: false, text: `Skipped a link: ${parsed.warning}` });
-    hint.hidden = !lines.length;
-    hint.innerHTML = lines.map((l) => `<div class="mx-dl-hint-line ${l.ok === true ? 'ok' : l.ok === false ? 'warn' : ''}">${icon(l.ok === true ? 'lock_open' : l.ok === false ? 'warning' : 'lock')}<span>${escapeHtml(l.text)}</span></div>`).join('');
-  }
-
-  const openLogs = new Set();
-  function renderJobs() {
-    if (!downloadRendered) return;
-    const list = $(downloadView, '.mx-jobs');
-    const finished = downloads.jobs.some((j) => !['queued', 'running'].includes(j.status));
-    $(downloadView, '.mx-dl-clear').hidden = !finished;
-    if (!downloads.jobs.length) {
-      list.innerHTML = '<div class="mx-muted mx-jobs-empty">Nothing downloaded yet this session.</div>';
-      return;
-    }
-    list.innerHTML = '';
-    for (const job of [...downloads.jobs].reverse()) {
-      const pct = job.total ? Math.min(100, Math.round((job.done / job.total) * 100)) : (job.status === 'done' ? 100 : 0);
-      const label = job.listName || (job.kind === 'search' ? `“${job.query}”` : job.query.replace(/^https?:\/\/(?:www\.)?/, '').replace(/^open\.spotify\.com\//, ''));
-      const via = { spotdl: '', ytdlp: '', deezer: 'Deezer', apple: 'Apple Music' }[job.source] || '';
-      const lockIcon = job.usedAuth ? ` ${icon('lock', 'mx-inline-icon')}` : '';
-      const statusText = {
-        queued: 'Waiting…',
-        running: job.total ? `Downloading ${job.done} of ${job.total}` : 'Looking up songs…',
-        done: `${job.files?.length || job.done} song${(job.files?.length || job.done) === 1 ? '' : 's'}${job.skipped ? ` · ${job.skipped} already in library` : ''}${job.missing ? ` · ${job.missing} not found` : ''}`,
-        failed: 'Failed',
-        cancelled: 'Cancelled',
-      }[job.status];
-      const notes = [];
-      if (job.notes.has('ffmpeg')) notes.push('FFmpeg is missing — install it in Download setup below, then retry.');
-      if (job.notes.has('deno')) notes.push('Some YouTube downloads need Deno — install it in Download setup below if songs fail.');
-      if (job.notes.has('ytmusic')) notes.push('YouTube Music may be blocking requests. A VPN can help.');
-      if (job.notes.has('ratelimit')) {
-        notes.push(store.config.spotifyClientId
-          ? 'Spotify is rate-limiting your Spotify app. Wait a while and try again.'
-          : 'Spotify is rate-limiting spotDL\'s shared app, sometimes for a whole day. Using your own Spotify app (Download setup → Spotify account) avoids this.');
-      }
-      if (job.notes.has('quota')) {
-        notes.push(job.kind === 'saved' || job.usedAuth
-          ? (store.config.spotifyClientId
-            ? 'Liked Songs and private playlists go through Spotify\'s Web API, and Spotify has blocked your app for now. Try again after the block ends.'
-            : 'Liked Songs and private playlists go through Spotify\'s Web API with spotDL\'s shared app, which Spotify blocks for a day at a time. Set up your own free Spotify app (Download setup → Spotify account → Use my own Spotify app); public links still download without it.')
-          : 'Spotify has blocked the app this download used. Try again later.');
-      }
-      if (job.notes.has('needs-sign-in')) notes.push('Sign in to Spotify in Download setup below, then retry.');
-      if (job.notes.has('private')) {
-        notes.push(job.usedAuth
-          ? 'Spotify couldn\'t open this playlist. Check that the signed-in account owns or follows it.'
-          : 'Spotify couldn\'t open this playlist. If it\'s private, sign in to Spotify in Download setup below and retry.');
-      }
-      if (job.notes.has('spotify-made')) notes.push('This is a playlist made by Spotify (Discover Weekly, Daily Mix, editorial lists). Spotify doesn\'t let apps like spotDL read these, even when signed in. Add the songs to a playlist of your own and download that.');
-      if (job.notes.has('no-ytdlp')) notes.push('Links other than Spotify are downloaded with yt-dlp. Install it (pip install yt-dlp, or the yt-dlp.exe from GitHub) and press Find yt-dlp in Download setup below.');
-      if (job.notes.has('ytblock')) notes.push('YouTube is blocking requests from this connection for now. Wait a while, or try another network or a VPN.');
-      if (job.notes.has('auth-refused')) notes.push('Spotify refused spotDL\'s sign-in. Set up your own Spotify app in Download setup → Spotify account, then sign in again.');
-
-      const el = document.createElement('div');
-      el.className = `mx-job mx-job-${job.status}`;
-      el.innerHTML = `
-        <div class="mx-job-top">
-          <span class="mx-job-icon">${icon({ queued: 'schedule', running: 'downloading', done: 'check_circle', failed: 'error', cancelled: 'block' }[job.status])}</span>
-          <div class="mx-job-text">
-            <div class="mx-job-title" ${job.usedAuth ? 'title="Downloaded with your Spotify sign-in"' : ''}>${escapeHtml(label)}${lockIcon}</div>
-            <div class="mx-job-status">${escapeHtml(statusText)} · ${escapeHtml(job.format.toUpperCase())}${via ? ` · from ${escapeHtml(via)} via YouTube Music` : ''}</div>
-          </div>
-          <div class="mx-job-actions">
-            ${job.status === 'done' && job.files?.length ? `<button class="mx-btn mx-btn-ghost" data-job="play">${icon('play_arrow')}Play</button>` : ''}
-            ${job.status === 'failed' || job.status === 'cancelled' ? `<button class="mx-btn mx-btn-ghost" data-job="retry">${icon('refresh')}Retry</button>` : ''}
-            ${job.status === 'queued' || job.status === 'running' ? `<button class="mx-btn mx-btn-ghost" data-job="cancel">${icon('close')}Cancel</button>` : ''}
-            <button class="mx-icon-btn" data-job="log" title="Show output">${icon('terminal')}</button>
-          </div>
-        </div>
-        ${job.status === 'running' ? `<div class="mx-progress"><div style="width:${pct}%"></div></div>` : ''}
-        ${notes.map((n) => `<div class="mx-job-note">${icon('info')}${escapeHtml(n)}</div>`).join('')}
-        ${job.status === 'failed' && job.errors.length ? `<div class="mx-job-error">${escapeHtml(job.errors[job.errors.length - 1])}</div>` : ''}
-        <pre class="mx-log" ${openLogs.has(job.id) ? '' : 'hidden'}>${escapeHtml(job.log.slice(-120).join('\n') || 'No output yet.')}</pre>
-      `;
-      el.querySelector('[data-job="cancel"]')?.addEventListener('click', () => downloads.cancel(job.id));
-      el.querySelector('[data-job="retry"]')?.addEventListener('click', () => {
-        downloads.jobs = downloads.jobs.filter((j) => j !== job);
-        downloads.add([{ kind: job.kind, query: job.query, source: job.source }], job.format, job.target);
-      });
-      el.querySelector('[data-job="play"]')?.addEventListener('click', () => {
-        const files = job.files.filter((f) => store.byFile.has(f));
-        if (files.length) player.playList(files, files[0], 'download');
-      });
-      el.querySelector('[data-job="log"]').addEventListener('click', () => {
-        if (openLogs.has(job.id)) openLogs.delete(job.id); else openLogs.add(job.id);
-        renderJobs();
-      });
-      list.appendChild(el);
-      const log = el.querySelector('.mx-log');
-      if (!log.hidden) log.scrollTop = log.scrollHeight;
-    }
-  }
-
-  function renderSetup() {
-    if (!downloadRendered) return;
-    const statusEl = $(downloadView, '.mx-setup-status');
-    const body = $(downloadView, '.mx-setup-body');
-    const c = store.config;
-    statusEl.className = `mx-setup-status ${c.command ? 'ok' : 'missing'}`;
-    statusEl.innerHTML = downloads.detecting
-      ? `${icon('progress_activity', 'mx-spin')}Looking for spotDL…`
-      : c.command ? `${icon('check_circle')}spotDL ${escapeHtml(c.version || '')}` : `${icon('error')}Not set up`;
-    const tool = downloads.tool;
-    body.innerHTML = `
-      <p class="mx-muted">${c.command
-        ? 'Spotify links are downloaded with spotDL, using this command:'
-        : c.detectFailed
-          ? 'spotDL wasn\'t found. Choose the spotDL .exe you downloaded from GitHub, or install it with <code>pip install spotdl</code> and press Find again.'
-          : 'Looking for spotDL on your PATH, in Downloads, and as a Python module…'}</p>
-      ${c.command ? `<code class="mx-cmd">${escapeHtml(c.command)}</code>` : ''}
-      <div class="mx-setup-row">
-        <button class="mx-btn" data-setup="detect" ${downloads.detecting ? 'disabled' : ''}>${icon('search')}Find spotDL</button>
-        <button class="mx-btn" data-setup="pick">${icon('folder_open')}Choose file…</button>
-        <span class="mx-setup-spacer"></span>
-        <button class="mx-btn mx-btn-ghost" data-setup="ffmpeg" ${!c.command || tool?.status === 'running' ? 'disabled' : ''}>${icon('graphic_eq')}Install FFmpeg</button>
-        <button class="mx-btn mx-btn-ghost" data-setup="deno" ${!c.command || tool?.status === 'running' ? 'disabled' : ''}>${icon('javascript')}Install Deno</button>
-      </div>
-      <label class="mx-check">
-        <input type="checkbox" data-setup="page-button" ${c.pageButton !== false ? 'checked' : ''}>
-        <span>Show a <b>Download</b> button on Spotify pages in the Browser and Streaming tabs</span>
-      </label>
-      ${renderAccountSection(c)}
-      <details class="mx-advanced">
-        <summary>Custom command</summary>
-        <div class="mx-setup-row">
-          <input class="mx-cmd-input" type="text" spellcheck="false" placeholder='e.g. py -m spotdl   or   "C:\\Tools\\spotdl.exe"' value="${escapeHtml(c.command || '')}">
-          <button class="mx-btn" data-setup="save">Save</button>
-        </div>
-        <p class="mx-muted mx-small">The command is run from this mod's data folder; downloads go to <code>library\\</code> inside it.</p>
-      </details>
-      ${renderYtdlpSection(c)}
-      <div class="mx-setup-msg" hidden></div>
-      ${tool ? `<div class="mx-tool"><div class="mx-tool-head">${icon(tool.status === 'running' ? 'progress_activity' : tool.status === 'done' ? 'check_circle' : 'error', tool.status === 'running' ? 'mx-spin' : '')}${escapeHtml(tool.label)} — ${escapeHtml(tool.status)}</div><pre class="mx-log">${escapeHtml(tool.log.slice(-60).join('\n'))}</pre></div>` : ''}
-    `;
-    const msg = $(body, '.mx-setup-msg');
-    const say = (text, bad) => { msg.hidden = false; msg.textContent = text; msg.classList.toggle('error', !!bad); };
-
-    $(body, '[data-setup="detect"]').addEventListener('click', () => { store.config.command = ''; store.config.detectFailed = false; downloads.detect(); });
-    $(body, '[data-setup="pick"]').addEventListener('click', async () => {
-      try {
-        const api = await native();
-        const [path] = await api.dialog.pickFiles({ title: 'Choose spotDL (spotdl-*.exe or spotdl)' });
-        if (!path) return;
-        if (/["%]/.test(path)) { say('That path contains a quote or % sign, which can\'t be used.', true); return; }
-        say('Checking…');
-        const result = await downloads.setCommand(`"${path}"`);
-        if (result.ok) renderSetup(); else say(result.message, true);
-      } catch (e) { say(e.message || String(e), true); }
-    });
-    $(body, '[data-setup="save"]').addEventListener('click', async () => {
-      say('Checking…');
-      const result = await downloads.setCommand($(body, '.mx-cmd-input').value);
-      if (result.ok) renderSetup(); else say(result.message, true);
-    });
-    $(body, '[data-setup="page-button"]').addEventListener('change', async (e) => {
-      store.config.pageButton = e.target.checked;
-      await store.saveConfig();
-      pageButtons.refreshAll();
-    });
-    wireAccountSection(body);
-    wireYtdlpSection(body, say);
-    $(body, '[data-setup="ffmpeg"]').addEventListener('click', () => downloads.runTool('Installing FFmpeg', '--download-ffmpeg'));
-    $(body, '[data-setup="deno"]').addEventListener('click', () => downloads.runTool('Installing Deno', '--download-deno'));
-    const toolLog = $(body, '.mx-tool .mx-log');
-    if (toolLog) toolLog.scrollTop = toolLog.scrollHeight;
-  }
-
   // ---------------- Spotify sign-in window ----------------
   // Spotify's sign-in page in a web view on the Browser's session, so if you're signed in to Spotify in a
   // Browser tab you only press Agree. Spotify then redirects to spotDL's server on 127.0.0.1:9900, the
@@ -3635,155 +3281,6 @@ function render(container) {
     body.appendChild(view);
   }
 
-  // ---------------- yt-dlp (all other sites) ----------------
-  function renderYtdlpSection(c) {
-    const detecting = !!downloads.detectingYtdlp;
-    const badge = detecting
-      ? `${icon('progress_activity', 'mx-spin')}Looking…`
-      : c.ytdlpCommand ? `${icon('check_circle')}yt-dlp ${escapeHtml(c.ytdlpVersion || '')}` : `${icon('error')}Not set up`;
-    return `
-      <div class="mx-account mx-ytdlp ${c.ytdlpCommand ? 'mx-account-signed-in' : 'mx-account-signed-out'}">
-        <div class="mx-account-head">
-          <span class="mx-account-icon">${icon('travel_explore')}</span>
-          <div class="mx-account-text">
-            <div class="mx-account-title">yt-dlp</div>
-            <div class="mx-muted mx-small">Downloads everything that isn't Spotify: YouTube, YouTube Music, SoundCloud, Bandcamp, Mixcloud and more, plus the songs of Deezer and Apple Music links. It uses spotDL's FFmpeg and Deno when you've installed them above.</div>
-          </div>
-          <span class="mx-account-status">${badge}</span>
-        </div>
-        ${c.ytdlpCommand ? `<code class="mx-cmd">${escapeHtml(c.ytdlpCommand)}</code>` : c.ytdlpDetectFailed && !detecting
-          ? '<p class="mx-muted mx-small">yt-dlp wasn\'t found. Install it with <code>pip install yt-dlp</code> (it comes with spotDL\'s pip install), or download <code>yt-dlp.exe</code> from GitHub, then press Find yt-dlp.</p>' : ''}
-        <div class="mx-setup-row">
-          <button class="mx-btn" data-yt="detect" ${detecting ? 'disabled' : ''}>${icon('search')}Find yt-dlp</button>
-          <button class="mx-btn" data-yt="pick">${icon('folder_open')}Choose file…</button>
-        </div>
-        <details class="mx-advanced">
-          <summary>Custom yt-dlp command</summary>
-          <div class="mx-setup-row">
-            <input class="mx-cmd-input" data-yt="command" type="text" spellcheck="false" placeholder='e.g. python3 -m yt_dlp   or   "C:\\Tools\\yt-dlp.exe"' value="${escapeHtml(c.ytdlpCommand || '')}">
-            <button class="mx-btn" data-yt="save">Save</button>
-          </div>
-        </details>
-      </div>
-    `;
-  }
-
-  function wireYtdlpSection(body, say) {
-    body.querySelector('[data-yt="detect"]')?.addEventListener('click', () => {
-      store.config.ytdlpCommand = '';
-      store.config.ytdlpDetectFailed = false;
-      downloads.detectYtdlp();
-    });
-    body.querySelector('[data-yt="pick"]')?.addEventListener('click', async () => {
-      try {
-        const api = await native();
-        const [path] = await api.dialog.pickFiles({ title: 'Choose yt-dlp (yt-dlp.exe or yt-dlp)' });
-        if (!path) return;
-        if (/["%]/.test(path)) { say('That path contains a quote or % sign, which can\'t be used.', true); return; }
-        say('Checking…');
-        const result = await downloads.setYtdlpCommand(`"${path}"`);
-        if (result.ok) renderSetup(); else say(result.message, true);
-      } catch (e) { say(e.message || String(e), true); }
-    });
-    body.querySelector('[data-yt="save"]')?.addEventListener('click', async () => {
-      say('Checking…');
-      const result = await downloads.setYtdlpCommand(body.querySelector('[data-yt="command"]').value);
-      if (result.ok) renderSetup(); else say(result.message, true);
-    });
-  }
-
-  // ---------------- Spotify account (spotDL --user-auth) ----------------
-  function renderAccountSection(c) {
-    const account = downloads.account;
-    const status = account.status;
-    const customApp = !!(c.spotifyClientId && c.spotifyClientSecret);
-    const badge = {
-      unknown: `${icon('progress_activity', 'mx-spin')}Checking…`,
-      'signed-out': `${icon('lock')}Not signed in`,
-      'signing-in': `${icon('progress_activity', 'mx-spin')}Waiting for you to sign in…`,
-      'signed-in': `${icon('check_circle')}Signed in`,
-    }[status];
-    const buttons = status === 'signed-in'
-      ? `<button class="mx-btn" data-account="signin">${icon('sync')}Sign in again</button>
-         <button class="mx-btn mx-btn-ghost" data-account="signout">${icon('logout')}Sign out</button>`
-      : status === 'signing-in'
-        ? `${account.authUrl ? `<button class="mx-btn" data-account="window">${icon('open_in_new')}${account.printedUrl ? 'Show sign-in page' : 'Sign in here instead'}</button>` : ''}
-           <button class="mx-btn mx-btn-ghost" data-account="cancel">${icon('close')}Cancel</button>`
-        : `<button class="mx-btn mx-btn-primary" data-account="signin" ${!c.command || status === 'unknown' ? 'disabled' : ''}>${icon('login')}Sign in to Spotify</button>`;
-    const failedLog = status === 'signed-out' && account.message && account.log.length;
-    return `
-      <div class="mx-account mx-account-${status}">
-        <div class="mx-account-head">
-          <span class="mx-account-icon">${icon('account_circle')}</span>
-          <div class="mx-account-text">
-            <div class="mx-account-title">Spotify account</div>
-            <div class="mx-muted mx-small">Only needed for <b>private playlists</b> and your <b>Liked Songs</b>. Public tracks, albums, playlists and artists download without it.</div>
-          </div>
-          <span class="mx-account-status">${badge}</span>
-        </div>
-        ${status === 'signing-in' ? `<p class="mx-muted mx-small">${account.printedUrl
-          ? 'Log in on Spotify\'s page and press <b>Agree</b>; this finishes on its own.'
-          : account.authUrl ? 'A Spotify page should have opened in your browser. Log in and press <b>Agree</b>, or sign in here instead.' : 'Starting spotDL…'} spotDL only asks to read your playlists, Liked Songs and followed artists.</p>` : ''}
-        ${status === 'signed-in' ? `<p class="mx-muted mx-small">Downloads now use your sign-in${customApp ? ' through your own Spotify app' : ''}, so private playlists you own or follow work. Playlists made by Spotify (Discover Weekly, Daily Mix) still can't be read.</p>` : ''}
-        <div class="mx-setup-row">${buttons}</div>
-        ${account.message ? `<div class="mx-setup-msg ${status === 'signed-out' ? 'error' : ''}">${escapeHtml(account.message)}</div>` : ''}
-        ${failedLog ? `<details class="mx-advanced"><summary>Sign-in output</summary><pre class="mx-log">${escapeHtml(account.log.slice(-40).join('\n'))}</pre></details>` : ''}
-        <details class="mx-advanced" ${customApp || /refused/.test(account.message) ? 'open' : ''}>
-          <summary>Use my own Spotify app${customApp ? ' (set)' : ''}</summary>
-          <p class="mx-muted mx-small">spotDL signs in through its own shared Spotify app, which Spotify sometimes refuses (<code>INVALID_CLIENT</code>, "user not registered"). If that happens, make your own:</p>
-          <ol class="mx-steps mx-small">
-            <li>Go to <code>developer.spotify.com/dashboard</code> and create an app.</li>
-            <li>Add the redirect URI <code>${SPOTIFY_REDIRECT_URI}</code> exactly, and tick <b>Web API</b>.</li>
-            <li>While the app is in development mode, add your Spotify account's email under <b>User Management</b>.</li>
-            <li>Paste the app's Client ID and Client secret here, save, then sign in again.</li>
-          </ol>
-          <div class="mx-setup-row">
-            <input class="mx-cmd-input" data-account="client-id" type="text" spellcheck="false" autocomplete="off" placeholder="Client ID" value="${escapeHtml(c.spotifyClientId || '')}">
-            <input class="mx-cmd-input" data-account="client-secret" type="password" spellcheck="false" autocomplete="off" placeholder="Client secret" value="${escapeHtml(c.spotifyClientSecret || '')}">
-          </div>
-          <div class="mx-setup-row">
-            <button class="mx-btn" data-account="save-app">Save</button>
-            ${customApp ? `<button class="mx-btn mx-btn-ghost" data-account="clear-app">Use spotDL's app</button>` : ''}
-            <span class="mx-account-app-msg mx-small"></span>
-          </div>
-        </details>
-      </div>
-    `;
-  }
-
-  function wireAccountSection(body) {
-    const on = (name, fn) => body.querySelector(`[data-account="${name}"]`)?.addEventListener('click', fn);
-    on('signin', () => downloads.signIn());
-    on('cancel', () => downloads.cancelSignIn());
-    on('window', () => {
-      downloads.account.showWindow = true;
-      if (signInWindow?.account === downloads.account) signInWindow.el.querySelector('webview')?.reload?.();
-      else syncSignInWindow();
-    });
-    on('signout', () => downloads.signOut());
-    const appMsg = (text, bad) => {
-      const el = body.querySelector('.mx-account-app-msg');
-      if (el) { el.textContent = text; el.classList.toggle('error', !!bad); }
-    };
-    const saveApp = async (id, secret) => {
-      store.config.spotifyClientId = id;
-      store.config.spotifyClientSecret = secret;
-      // A token belongs to the app that issued it, so changing apps means signing in again.
-      if (downloads.signedIn()) await downloads.signOut();
-      await store.saveConfig();
-    };
-    on('save-app', async () => {
-      const id = body.querySelector('[data-account="client-id"]').value.trim();
-      const secret = body.querySelector('[data-account="client-secret"]').value.trim();
-      if (!/^[0-9a-f]{32}$/i.test(id) || !/^[0-9a-f]{32}$/i.test(secret)) {
-        appMsg('The Client ID and secret are each 32 letters and digits (0-9, a-f), shown on the app\'s Settings page.', true);
-        return;
-      }
-      await saveApp(id, secret);
-    });
-    on('clear-app', () => saveApp('', ''));
-  }
-
   function renderBadge() {
     const active = downloads.jobs.filter((j) => j.status === 'queued' || j.status === 'running').length;
     tabBadge.hidden = !active;
@@ -3805,10 +3302,10 @@ function render(container) {
   const rerenderTracksSoon = debounce(() => { renderHeader(); renderTracks(); renderSidebar(); }, 250);
 
   const storeListener = (what) => {
-    if (what === 'library') { renderAll(); renderSpotifyPlaylists(); } // "N in your library" counts
+    if (what === 'library') { renderAll(); downloadUi?.renderSpotifyPlaylists(); } // "N in your library" counts
     else if (what === 'meta') { rerenderTracksSoon(); renderNowPlaying(); renderQueue(); }
     else if (what === 'playlists') { renderSidebar(); renderHeader(); renderTracks(); }
-    else if (what === 'config') renderSetup();
+    else if (what === 'config') downloadUi?.renderSetup();
   };
   const playerListener = (what) => {
     if (what === 'time') renderTime();
@@ -3820,17 +3317,17 @@ function render(container) {
   };
   const downloadListener = (what) => {
     renderBadge();
-    if (what === 'config') renderSetup();
-    else if (what === 'tool') renderSetup();
+    if (what === 'config') downloadUi?.renderSetup();
+    else if (what === 'tool') downloadUi?.renderSetup();
     else if (what === 'account') {
       if (downloads.account.status === 'signed-out' && (spotifyLibrary.hasData() || spotifyLibrary.status !== 'idle')) spotifyLibrary.clear();
       syncSignInWindow();
-      renderSetup();
-      renderDownloadHint();
-      renderSpotifyPlaylists();
+      downloadUi?.renderSetup();
+      downloadUi?.renderDownloadHint();
+      downloadUi?.renderSpotifyPlaylists();
     } else {
-      renderJobs();
-      if (what === 'jobs') renderSpotifyPlaylists();
+      downloadUi?.renderJobs();
+      if (what === 'jobs') downloadUi?.renderSpotifyPlaylists();
     }
   };
   store.listeners.add(storeListener);
@@ -4095,7 +3592,7 @@ const pageButtons = {
       return;
     }
     if (!store.config.command) {
-      this.notify(wv, 'Set up spotDL first: Music tab → Download → Download setup.', false);
+      this.notify(wv, 'Set up spotDL first: Music tab → Download → Settings.', false);
       return;
     }
     const busy = downloads.jobs.some((j) => j.query === parsed.jobs[0].query && (j.status === 'queued' || j.status === 'running'));
@@ -4122,6 +3619,62 @@ const pageButtons = {
 const cleanups = [];
 
 window.ModAPI.registerTab({ id: TAB_ID, label: 'Music', icon: 'music_note', render, fullBleed: true });
+
+// ---- home widget: what's playing, with transport controls
+function homeButton(label, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'home-btn';
+  button.textContent = label;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function homeLine(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+const homeWidget = window.ModAPI.registerHomeWidget?.({
+  id: 'now-playing',
+  title: 'Music',
+  icon: 'music_note',
+  async render(container) {
+    await store.ready();
+    const actions = homeLine('div', 'home-actions', '');
+    if (player.current) {
+      const info = store.display(player.current);
+      const row = homeLine('div', 'home-row', '');
+      row.append(homeLine('span', 'home-row-main', info.title), homeLine('span', 'home-row-sub', info.artist));
+      container.appendChild(row);
+      actions.append(
+        homeButton('Previous', () => player.previous()),
+        homeButton(player.isPlaying() ? 'Pause' : 'Play', () => player.toggle()),
+        homeButton('Next', () => player.next()),
+      );
+    } else {
+      const count = store.tracks.length;
+      container.appendChild(homeLine('p', 'home-note', count ? `${count} song${count === 1 ? '' : 's'} in your library.` : 'Your library is empty.'));
+      if (count) {
+        actions.appendChild(homeButton('Shuffle all', () => {
+          const files = store.tracks.map((t) => t.file);
+          player.setShuffle(true);
+          player.playList(files, files[Math.floor(Math.random() * files.length)], 'Library');
+        }));
+      }
+    }
+    container.appendChild(actions);
+  },
+});
+player.listeners.add((what) => { if (what === 'track' || what === 'state') homeWidget?.refresh(); });
+store.listeners.add((what) => { if (what === 'library') homeWidget?.refresh(); });
+
+// What download-ui.js needs from here.
+window.ModAPI.musicMod = Object.assign(window.ModAPI.musicMod || {}, {
+  shared: { SPOTIFY_REDIRECT_URI, SPOTIFY_MADE_PLAYLIST, FORMATS, FORMAT_LABELS, $, icon, escapeHtml, formatTime, native, store, player, parseDownloadInput, downloads, spotifyLibrary, cleanups, pageButtons },
+});
 
 // The page button works even if the Music tab is never opened, so load settings now.
 pageButtons.start();

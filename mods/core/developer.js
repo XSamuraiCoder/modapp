@@ -3,6 +3,10 @@
  *
  * Auto-refresh mods: while on, a mod is reloaded as soon as one of its files changes on disk (the main process
  * watches the mods folder; bootstrap.js applies the change with ModAPI.refreshMods). Other mods keep running.
+ *
+ * Smart refresh (Ctrl+R / F5 when running from source, or "Refresh now"): reloads only what changed on disk.
+ * Changed mods are reloaded, CSS-only changes are swapped in place, and a change to Core, which can't be
+ * unloaded, reloads the window and returns to the same tab. Ctrl+Shift+R always reloads the window.
  */
 (function () {
   'use strict';
@@ -27,6 +31,76 @@
   }
 
   const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  // ---- smart refresh ----
+  const TAB_KEY = 'modapp:refresh-tab'; // read by script.js after a full reload
+  const stampsOf = (mods) => new Map(mods.map((mod) => [mod.id, { stamp: mod.stamp, styleStamp: mod.styleStamp }]));
+  let seen = null; // what each mod's files looked like when it was last loaded
+  let devMode = false;
+
+  async function snapshot() {
+    const mods = await window.appAPI.listMods();
+    devMode = mods.some((mod) => mod.dev);
+    seen = stampsOf(mods);
+  }
+  snapshot().catch((error) => console.warn('[dev] could not read the mod list:', error));
+
+  function reloadAll() {
+    const tab = document.querySelector('.tab.active')?.dataset.id;
+    if (tab) sessionStorage.setItem(TAB_KEY, tab);
+    window.location.reload();
+  }
+
+  async function smartRefresh() {
+    const mods = await window.appAPI.listMods();
+    const before = seen || stampsOf(mods);
+    const core = mods.find((mod) => mod.id === 'core');
+    if (core && before.get('core')?.stamp !== core.stamp) { reloadAll(); return 'Reloading…'; }
+
+    const result = await ModAPI.refreshMods(); // reloads mods whose code changed, adds and removes the rest
+    const restyled = mods.filter((mod) => mod.enabled && !result.loaded.includes(mod.id)
+      && before.has(mod.id) && before.get(mod.id).styleStamp !== mod.styleStamp);
+    for (const mod of restyled) {
+      for (const link of document.querySelectorAll(`link[data-mod-id="${CSS.escape(mod.id)}"]`)) {
+        const url = new URL(link.href);
+        url.searchParams.set('v', Date.now());
+        link.href = url.href;
+      }
+    }
+    seen = stampsOf(mods);
+
+    const reloaded = result.loaded.filter((id) => result.unloaded.includes(id));
+    const added = result.loaded.filter((id) => !result.unloaded.includes(id));
+    const removed = result.unloaded.filter((id) => !result.loaded.includes(id));
+    return [
+      reloaded.length && `reloaded ${reloaded.join(', ')}`,
+      added.length && `loaded ${added.join(', ')}`,
+      removed.length && `removed ${removed.join(', ')}`,
+      restyled.length && `restyled ${restyled.map((mod) => mod.id).join(', ')}`,
+    ].filter(Boolean).join('; ') || 'nothing changed';
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    const node = document.querySelector('.dev-toast') || document.body.appendChild(el('div', 'dev-toast'));
+    node.setAttribute('role', 'status');
+    node.textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.remove(), 3000);
+  }
+
+  // On window, so a mod that uses these keys itself (and calls preventDefault) gets them first.
+  window.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    const refresh = key === 'f5' || (key === 'r' && (event.ctrlKey || event.metaKey) && !event.altKey);
+    if (!devMode || !refresh || event.defaultPrevented || event.repeat) return;
+    event.preventDefault();
+    if (event.shiftKey) { reloadAll(); return; }
+    smartRefresh().then((text) => toast(`Refresh: ${text}`), (error) => toast(`Refresh failed: ${error.message || error}`));
+  });
+
+  // Auto-refresh can't unload Core, so a change to it reloads the window.
+  window.electronAPI?.onModFilesChanged?.(({ ids }) => { if (ids.includes('core')) reloadAll(); });
 
   function describe(detail) {
     const parts = [];
@@ -77,14 +151,14 @@
       refresh.style.marginTop = '0';
       refresh.addEventListener('click', async () => {
         refresh.disabled = true;
-        try { status.textContent = describe(await ModAPI.refreshMods()); }
+        try { status.textContent = `${time()}: ${await smartRefresh()}`; }
         catch (error) { status.textContent = `Refresh failed: ${error.message || error}`; }
         finally { refresh.disabled = false; }
       });
 
       container.append(
-        field('Auto-refresh mods', 'Reload a mod as soon as one of its files changes. Other mods keep running. Changes to the Core mod need a full reload.', toggle),
-        field('Refresh mods now', 'Apply installs, removals and file changes right away.', refresh),
+        field('Auto-refresh mods', 'Reload a mod as soon as one of its files changes. Other mods keep running. A change to the Core mod reloads the window.', toggle),
+        field('Refresh mods now', 'Reload only what changed. Running from source, Ctrl+R or F5 does the same and Ctrl+Shift+R reloads everything.', refresh),
         status,
       );
 

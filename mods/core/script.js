@@ -67,29 +67,25 @@ async function readMods() {
 }
 
 // ---------------- Home Page ----------------
+// A dashboard: the time and the cards mods add with ModAPI.registerHomeWidget.
+
+function greetingFor(hour) {
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
 
 function renderHomePage(container) {
   container.innerHTML = `
     <div class="home-content">
-      <h1>Welcome to modapp</h1>
-      <p class="muted">This is your modular dashboard. Customize it with mods to make it your own.</p>
-      <div class="home-features">
-        <div class="feature-card">
-          <span class="feature-icon">extension</span>
-          <h3>Mods</h3>
-          <p>Add functionality with modular components</p>
+      <header class="home-head">
+        <h1 data-home-greeting></h1>
+        <div class="home-clock">
+          <div class="home-time" data-home-time></div>
+          <div class="muted" data-home-date></div>
         </div>
-        <div class="feature-card">
-          <span class="feature-icon">settings</span>
-          <h3>Customize</h3>
-          <p>Tailor the experience to your needs</p>
-        </div>
-        <div class="feature-card">
-          <span class="feature-icon">tune</span>
-          <h3>Configure</h3>
-          <p>Fine-tune every aspect of your dashboard</p>
-        </div>
-      </div>
+      </header>
+      <div class="home-widgets"></div>
       <div class="home-get-mods" hidden>
         <h2>Get started: pick your mods</h2>
         <p class="muted">modapp only comes with this home page and Settings. Everything else is a mod from the mod index: install the ones you want. You can change this any time in Settings → Mods.</p>
@@ -97,8 +93,134 @@ function renderHomePage(container) {
       </div>
     </div>
   `;
+
+  const part = (name) => container.querySelector(`[data-home-${name}]`);
+  const tick = () => {
+    const now = new Date();
+    part('greeting').textContent = greetingFor(now.getHours());
+    part('time').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    part('date').textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  };
+  tick();
+  const clock = setInterval(tick, 1000);
+
+  const cards = new Map(); // widget key -> { entry, card, body, token }
+  const sync = () => syncHomeCards(container, cards);
+  const listeners = {
+    'mods:home-widgets-changed': sync,
+    'mods:refreshed': () => cards.forEach(fillHomeCard),
+    'mods:home-widget-refresh': (event) => {
+      // A hidden Home is redrawn when it's shown again.
+      if (container.getClientRects().length) fillHomeCard(cards.get(event.detail.key));
+    },
+  };
+  // Redraw when Home is shown again: the shell marks the visible tab's view with "is-active".
+  let wasActive = false;
+  const shown = new MutationObserver(() => {
+    const isActive = container.classList.contains('is-active');
+    if (isActive && !wasActive) {
+      tick();
+      cards.forEach(fillHomeCard);
+    }
+    wasActive = isActive;
+  });
+  shown.observe(container, { attributes: true, attributeFilter: ['class'] });
+  for (const [name, fn] of Object.entries(listeners)) document.addEventListener(name, fn);
+  ModAPI.onUnload?.(() => {
+    clearInterval(clock);
+    shown.disconnect();
+    for (const [name, fn] of Object.entries(listeners)) document.removeEventListener(name, fn);
+  });
+  sync();
   showGetStarted(container).catch((error) => console.warn('[core] mod index on home failed:', error));
 }
+
+// Adds cards for new widgets, drops those of unloaded mods, and keeps mod load order (Core's card last).
+function syncHomeCards(container, cards) {
+  const grid = container.querySelector('.home-widgets');
+  const registered = ModAPI.getHomeWidgets();
+  const entries = [...registered].sort((a, b) => (a.source === 'core') - (b.source === 'core'));
+
+  for (const [key, item] of cards) {
+    if (registered.includes(item.entry)) continue;
+    item.card.remove();
+    cards.delete(key);
+  }
+
+  entries.forEach((entry, index) => {
+    let item = cards.get(entry.key);
+    if (!item) {
+      item = createHomeCard(entry);
+      cards.set(entry.key, item);
+      grid.insertBefore(item.card, grid.children[index] || null);
+      fillHomeCard(item);
+    } else if (grid.children[index] !== item.card) {
+      grid.insertBefore(item.card, grid.children[index] || null);
+    }
+  });
+}
+
+function createHomeCard(entry) {
+  const card = document.createElement('section');
+  card.className = `home-card${entry.wide ? ' wide' : ''}`;
+  card.hidden = true; // until the first render has something to show
+
+  const head = document.createElement('header');
+  head.className = 'home-card-head';
+  const icon = Icon(entry.icon, { size: '18px' });
+  icon.style.color = colorForId(entry.source || entry.id);
+  const title = document.createElement('h2');
+  title.textContent = entry.title;
+  head.append(icon, title);
+  const body = document.createElement('div');
+  body.className = 'home-card-body';
+  card.append(head, body);
+  return { entry, card, body, token: 0 };
+}
+
+// Renders into a fresh element and swaps it in when done, so a redraw never flashes or interleaves.
+async function fillHomeCard(item) {
+  if (!item) return;
+  const token = ++item.token;
+  const next = document.createElement('div');
+  next.className = 'home-card-body';
+  let shown = true;
+  try {
+    shown = (await item.entry.render(next)) !== false;
+  } catch (error) {
+    console.warn(`[home] widget "${item.entry.key}" failed:`, error);
+    const message = document.createElement('p');
+    message.className = 'error';
+    message.textContent = "This widget couldn't load.";
+    next.replaceChildren(message);
+  }
+  if (token !== item.token) return; // a newer render owns the card
+  const focused = [...item.body.querySelectorAll('button, input')].indexOf(document.activeElement);
+  if (focused >= 0 && document.activeElement.tagName === 'INPUT' && document.activeElement.value) return; // don't wipe typing
+  item.body.replaceWith(next);
+  item.body = next;
+  item.card.hidden = !shown;
+  if (focused >= 0) next.querySelectorAll('button, input')[focused]?.focus();
+}
+
+// Core's own widget: shown only when installed mods have newer versions in the index.
+ModAPI.registerHomeWidget?.({
+  id: 'mod-updates',
+  title: 'Mod updates',
+  icon: 'update',
+  wide: true,
+  async render(container) {
+    if (!window.appAPI?.modIndex) return false;
+    const index = await window.appAPI.modIndex(false).catch(() => null); // offline: say nothing
+    const updates = (index?.mods || []).filter((mod) => mod.state === 'update');
+    if (!updates.length) return false;
+    const line = document.createElement('p');
+    line.className = 'home-note';
+    line.textContent = `${updates.map((mod) => mod.name).join(', ')}. Install from Settings → Mods.`;
+    container.appendChild(line);
+    return true;
+  },
+});
 
 // New installs (only core) get the mod index right on the home page.
 async function showGetStarted(container) {
@@ -708,6 +830,8 @@ function chooseModSource() {
   });
 }
 
+let modsView = 'installed'; // or 'store'; kept across redraws
+
 async function renderModsSection(container, notice = '', noticeIsError = false) {
   container.innerHTML = '<p class="muted">Loading mods…</p>';
 
@@ -718,47 +842,70 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
     const movable = list.filter((mod) => !mod.core).map((mod) => mod.id);
 
     container.innerHTML = `
-      <div class="settings-section-title">Mods</div>
-
       <div class="mods-toolbar">
-        <button type="button" class="save-btn" data-install>Install from file or link…</button>
-        <span class="settings-note muted mods-hint">or drop a .zip or a folder here. Drag mods to change their load order.</span>
+        <div class="mods-views">
+          <button type="button" class="mods-view" data-view="installed">Installed <span class="mods-count">${list.length}</span></button>
+          <button type="button" class="mods-view" data-view="store">Get mods <span class="mods-count new" hidden></span></button>
+        </div>
+        <button type="button" class="toggle" data-install title="Install from a .zip, a folder or a link">Install from file or link…</button>
       </div>
       <p class="settings-note muted mods-message" role="status"></p>
 
-      ${list.length === 0 ? '<p class="muted">No mods found.</p>' : `
-      <div class="mod-list installed-mods">
-        ${list.map((mod) => {
-          const position = movable.indexOf(mod.id);
-          return `
-          <div class="mod-row" ${mod.core ? '' : `draggable="true" data-mod-id="${escapeHtml(mod.id)}"`}>
-            <span class="mod-handle" aria-hidden="true">${mod.core ? '' : 'drag_indicator'}</span>
-            <span class="connector" style="background:${colorForId(mod.id)}"></span>
+      <div data-panel="installed">
+        ${list.length === 0 ? '<p class="muted">No mods found.</p>' : `
+        <div class="mod-list installed-mods">
+          ${list.map((mod) => {
+            const position = movable.indexOf(mod.id);
+            const name = escapeHtml(mod.name || mod.id);
+            const id = escapeHtml(mod.id);
+            return `
+            <div class="mod-row${!mod.core && !mod.enabled ? ' off' : ''}" ${mod.core ? '' : `draggable="true" data-mod-id="${id}"`}>
+              <span class="mod-badge" style="--mod-color:${colorForId(mod.id)}" aria-hidden="true">${escapeHtml(mod.icon || 'extension')}</span>
 
-            <div class="mod-info">
-              <div class="mod-name">${escapeHtml(mod.name || mod.id)}</div>
-              <div class="mod-desc">${escapeHtml(mod.description || '')}</div>
-            </div>
-
-            ${mod.core ? '<span class="core-badge">Core</span>' : `
-              <div class="mod-actions">
-                <button type="button" class="mod-icon-btn" data-move="-1" data-mod-id="${escapeHtml(mod.id)}"
-                  aria-label="Load earlier" title="Load earlier" ${position <= 0 ? 'disabled' : ''}>keyboard_arrow_up</button>
-                <button type="button" class="mod-icon-btn" data-move="1" data-mod-id="${escapeHtml(mod.id)}"
-                  aria-label="Load later" title="Load later" ${position === movable.length - 1 ? 'disabled' : ''}>keyboard_arrow_down</button>
-                <button type="button" class="mod-icon-btn danger" data-delete data-mod-id="${escapeHtml(mod.id)}"
-                  aria-label="Delete mod" title="Delete mod">delete</button>
+              <div class="mod-info">
+                <div class="mod-name">${name} <span class="store-version">${escapeHtml(mod.version || '')}</span></div>
+                <div class="mod-desc" title="${escapeHtml(mod.description || '')}">${escapeHtml(mod.description || '')}</div>
               </div>
-              <button class="toggle ${mod.enabled ? 'on' : ''}" data-mod-id="${escapeHtml(mod.id)}" type="button">
-                ${mod.enabled ? 'On' : 'Off'}
-              </button>`}
-          </div>`;
-        }).join('')}
-      </div>`}
 
-      <div class="settings-section-title store-title">Get mods</div>
-      <div class="store-box"></div>
+              ${mod.core ? '<span class="core-badge">Always on</span>' : `
+                <div class="mod-actions">
+                  <button type="button" class="mod-icon-btn" data-move="-1" data-mod-id="${id}"
+                    aria-label="Load ${name} earlier" title="Load earlier" ${position <= 0 ? 'disabled' : ''}>keyboard_arrow_up</button>
+                  <button type="button" class="mod-icon-btn" data-move="1" data-mod-id="${id}"
+                    aria-label="Load ${name} later" title="Load later" ${position === movable.length - 1 ? 'disabled' : ''}>keyboard_arrow_down</button>
+                  <button type="button" class="mod-icon-btn danger" data-delete data-mod-id="${id}"
+                    aria-label="Delete ${name}" title="Delete mod">delete</button>
+                </div>
+                <button type="button" class="mod-switch" role="switch" aria-checked="${mod.enabled ? 'true' : 'false'}"
+                  aria-label="${name}" data-mod-id="${id}"></button>`}
+            </div>`;
+          }).join('')}
+        </div>
+        <p class="settings-note muted mods-hint">Drag mods to change their load order. Drop a .zip or a folder here to install it.</p>`}
+      </div>
+
+      <div data-panel="store">
+        <div class="store-box"></div>
+      </div>
     `;
+
+    const showView = (view) => {
+      modsView = view;
+      container.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+      container.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== view; });
+    };
+    container.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+    showView(modsView);
+
+    // How many updates are waiting, on the "Get mods" button.
+    window.appAPI.modIndex?.(false).then((index) => {
+      const updates = (index?.mods || []).filter((mod) => mod.state === 'update').length;
+      const badge = container.querySelector('.mods-count.new');
+      if (!badge || !updates) return;
+      badge.textContent = updates;
+      badge.title = `${updates} update${updates === 1 ? '' : 's'}`;
+      badge.hidden = false;
+    }).catch(() => {}); // the store view reports the error
 
     const message = container.querySelector('.mods-message');
     const setMessage = (text, isError = false) => {
@@ -808,7 +955,7 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
       );
     });
 
-    container.querySelectorAll('.toggle').forEach((button) => {
+    container.querySelectorAll('.mod-switch').forEach((button) => {
       button.addEventListener('click', () => run(() => window.appAPI.toggleMod(button.dataset.modId)));
     });
 
@@ -1014,8 +1161,11 @@ document.addEventListener('mods:ready', async () => {
     ModAPI.setIdentity({ title: s.siteTitle, icon: s.siteIcon });
     applySettingsToShell(s);
     // npm run dev reopens the tab you were on after a reload or restart; don't jump away from it.
-    if (s.defaultTab && !window.__modappDevTabRestored) {
-      const btn = document.querySelector(`.tab[data-id="${CSS.escape(s.defaultTab)}"]`);
+    const refreshed = sessionStorage.getItem('modapp:refresh-tab'); // a dev refresh returns to its tab
+    sessionStorage.removeItem('modapp:refresh-tab');
+    const startTab = refreshed || s.defaultTab;
+    if (startTab && !window.__modappDevTabRestored) {
+      const btn = document.querySelector(`.tab[data-id="${CSS.escape(startTab)}"]`);
       if (btn) btn.click();
     }
   } catch (error) {

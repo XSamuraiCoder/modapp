@@ -1,0 +1,28 @@
+{
+  "id": "modapp-messaging",
+  "name": "Messaging",
+  "version": "1.1.1",
+  "icon": "forum",
+  "author": "modapp",
+  "description": "Discord, Telegram, WhatsApp and other web messengers in one tab. Every service keeps its own login and keeps running in the background.",
+  "repository": "https://github.com/coolprojects123/modapp-messaging",
+  "homepage": "https://github.com/coolprojects123/modapp-messaging",
+  "enabledByDefault": true,
+  "styles": [
+    "style.css",
+    "irc.css"
+  ],
+  "scripts": [
+    "irc.js",
+    "script.js"
+  ],
+  "permissions": [
+    "webview.access",
+    "pty.access",
+    "fs.read",
+    "fs.write"
+  ],
+  "webviewPartitions": [
+    "persist:msg-"
+  ]
+}

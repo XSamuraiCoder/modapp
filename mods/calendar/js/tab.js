@@ -905,6 +905,47 @@
     container.replaceChildren(wrap);
   }
 
+  // ------------------------------------------------------------- home widget
+  // The next few events, from your own events and each calendar's saved copy (the tab does the syncing).
+
+  async function upcomingEvents(limit) {
+    const [sources, manual, prefs] = await Promise.all([readJson('sources.json', []), loadManual(), loadPrefs()]);
+    const hidden = new Set(prefs.hidden || []);
+    MANUAL_CAL.color = prefs.manualColor || MANUAL_CAL.color;
+    const synced = await Promise.all(sources.map(async (source) => {
+      const text = await readCache(source);
+      try { return text ? parseSourceText(source, text) : []; } catch { return []; }
+    }));
+    const horizon = addDays(todayDate(), AGENDA_DAYS);
+    return [...synced.flat(), ...manual.map(manualToRuntime).filter(validStart)]
+      .filter((e) => !hidden.has(e.calId) && !isPast(e) && e.start < horizon)
+      .sort((a, b) => a.start - b.start)
+      .slice(0, limit);
+  }
+
+  window.ModAPI.registerHomeWidget?.({
+    id: 'upcoming',
+    title: 'Calendar',
+    icon: 'calendar_month',
+    async render(container) {
+      const events = await upcomingEvents(4);
+      if (!events.length) {
+        container.appendChild(el('p', 'home-note', `Nothing scheduled in the next ${AGENDA_DAYS} days.`));
+        return;
+      }
+      const today = todayDate();
+      for (const e of events) {
+        const row = el('button', 'home-row');
+        row.type = 'button';
+        const day = e.first <= today ? 'Today' : sameDay(e.first, addDays(today, 1)) ? 'Tomorrow' : medDate(e.first);
+        row.append(dot(e.color), el('span', 'home-row-main', e.title || '(untitled)'),
+          el('span', 'home-row-sub', `${day}, ${timeLabel(e)}`));
+        row.addEventListener('click', () => window.ModAPI.openTab('calendar'));
+        container.appendChild(row);
+      }
+    },
+  });
+
   // -------------------------------------------------------------------- tab
 
   window.ModAPI.registerTab({

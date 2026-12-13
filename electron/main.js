@@ -253,6 +253,30 @@ function modStamp(modDir, manifestPath) {
   catch { return 0; }
 }
 
+// From source, mods are edited file by file, which leaves the folder's own time untouched. So the stamps list
+// every file with its time: `stamp` for code (a change reloads the mod), `styleStamp` for CSS (swapped in
+// place). Third-party folders are skipped: they are large and don't change.
+function devStamps(modDir) {
+  const code = [];
+  const styles = [];
+  const walk = (dir, prefix) => {
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const name = `${prefix}${entry.name}`;
+      if (entry.name.startsWith('.') || entry.name.endsWith('~') || /\.tmp(\.|$)/i.test(entry.name)) continue;
+      if (entry.isDirectory()) {
+        if (entry.name !== 'vendor' && entry.name !== 'node_modules') walk(path.join(dir, entry.name), `${name}/`);
+        continue;
+      }
+      try { (/\.css$/i.test(name) ? styles : code).push(`${name}:${fs.statSync(path.join(dir, entry.name)).mtimeMs}`); }
+      catch { /* removed while listing */ }
+    }
+  };
+  walk(modDir, '');
+  return { stamp: code.sort().join('|'), styleStamp: styles.sort().join('|') };
+}
+
 function discoverMods() {
   const config = readJson(configPath, {});
   let entries;
@@ -271,7 +295,7 @@ function discoverMods() {
         ...manifest,
         id,
         assetBase: `${pathToFileURL(path.join(modsDir, id)).href}/`,
-        stamp: modStamp(path.join(modsDir, id), manifestPath),
+        ...(isDev ? { dev: true, ...devStamps(path.join(modsDir, id)) } : { stamp: modStamp(path.join(modsDir, id), manifestPath) }),
         core,
         enabled: core ? true : (config[id] !== undefined ? config[id] : manifest.enabledByDefault !== false),
       };
