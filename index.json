@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated": "2026-12-14T00:55:50.301Z",
+  "updated": "2026-12-14T01:06:04.275Z",
   "mods": [
     {
       "id": "browser",
       "name": "Browser",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "author": "modapp",
       "description": "A tabbed web browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and keyboard shortcuts. Background tabs are kept light so many tabs stay fast.",
       "icon": "language",
@@ -23,14 +23,14 @@
         "site.permissions",
         "downloads"
       ],
-      "file": "mods/browser-1.3.0.zip",
-      "size": 24892,
-      "sha256": "d9fa5521c600d96379b8b1940b36db44b4514656465481473d9485623b752a60"
+      "file": "mods/browser-1.3.1.zip",
+      "size": 24901,
+      "sha256": "a3c5aeeab2c2ee755b5dd3fc0c7b1607f572acc3ea9d12f528790b8eefc75b75"
     },
     {
       "id": "calendar",
       "name": "Calendar",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "author": "",
       "description": "Month/Week/Day/Agenda calendar with ICS sync.",
       "icon": "calendar_month",
@@ -41,14 +41,14 @@
         "net.fetch",
         "notifications.send"
       ],
-      "file": "mods/calendar-1.2.0.zip",
-      "size": 24696,
-      "sha256": "2a97beb27b963cb8b2623390d583b5ee9a7e9444a3c3ebaf064451d1be3027a0"
+      "file": "mods/calendar-1.2.1.zip",
+      "size": 24824,
+      "sha256": "ecf555862617fe2e673cc4923405b1f038157aa9402c231985558ee92a38102f"
     },
     {
       "id": "core",
       "name": "Core",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "modapp",
       "description": "Home page and Settings.",
       "icon": "",
@@ -62,14 +62,14 @@
         "mods.toggle",
         "mods.manage"
       ],
-      "file": "mods/core-1.1.0.zip",
-      "size": 30543,
-      "sha256": "443afe4e1eda058cd59c68bdccf456d2afe90e923fc6e51b4934d665e438ead7"
+      "file": "mods/core-1.1.1.zip",
+      "size": 30484,
+      "sha256": "6933fb4371fa521f5f7d16eaa082612914d65887955c982fa4576ba4a1136394"
     },
     {
       "id": "ide",
       "name": "IDE",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "author": "modapp",
       "description": "A VS Code-style code editor (Monaco, bundled offline) with explorer, search, Git, terminal, and declarative .vsix themes, icon themes, snippets and languages.",
       "icon": "terminal",
@@ -84,14 +84,14 @@
         "fs.ensure_dir",
         "fs.remove"
       ],
-      "file": "mods/ide-2.1.0.zip",
-      "size": 3105928,
-      "sha256": "8538e2f12e87b0f1f527866e163a8cb3cb1207ad9c65657194efd657fb67ccee"
+      "file": "mods/ide-2.1.1.zip",
+      "size": 3105978,
+      "sha256": "ef9ec25961a004ae98fb6ae96d15222f4b829990363b2eabd964ab94d68f2c95"
     },
     {
       "id": "modapp-messaging",
       "name": "Messaging",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "author": "modapp",
       "description": "Discord, Telegram, WhatsApp and other web messengers in one tab. Every service keeps its own login and keeps running in the background.",
       "icon": "forum",
@@ -104,14 +104,14 @@
         "fs.read",
         "fs.write"
       ],
-      "file": "mods/modapp-messaging-1.2.0.zip",
-      "size": 19158,
-      "sha256": "3cc946d0dc3e7afd1a2bb04948873331f227207ed8cb865aa34575c2a7c2ca57"
+      "file": "mods/modapp-messaging-1.2.1.zip",
+      "size": 19208,
+      "sha256": "ff445bf7fcc7bcc2d1603fc2b79a40361b11f9a4a84ef0bcff2b85210c8d8694"
     },
     {
       "id": "music",
       "name": "Music",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "author": "modapp",
       "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads (the tools are fetched for you) from Spotify, YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
       "icon": "music_note",
@@ -133,9 +133,9 @@
         "dialog.pick",
         "net.fetch"
       ],
-      "file": "mods/music-3.0.0.zip",
-      "size": 103173,
-      "sha256": "c3fb086dd3632779375159b3269934ab013e2a88fce29a0adee734ef45648266"
+      "file": "mods/music-3.0.1.zip",
+      "size": 103716,
+      "sha256": "011bb91905f62bce91a9e2d9eff7542ad77cc66d8ec2da2f73efe4d16236729f"
     },
     {
       "id": "notes",
@@ -156,7 +156,7 @@
       ],
       "file": "mods/notes-1.3.0.zip",
       "size": 6040,
-      "sha256": "bf17aee9c4c5dbe05215c501535f2818586a4d980c186e749368594686e0f20e"
+      "sha256": "8e977a18126588161153c52a390d1e4b36f816fe7fdceb963cbaf7291698e4f5"
     }
   ]
 }
