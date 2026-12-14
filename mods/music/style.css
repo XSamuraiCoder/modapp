@@ -679,21 +679,81 @@
 
 /* ---------------- download view ---------------- */
 
-.mx-download { overflow-y: auto; }
-.mx-download { container-type: inline-size; }
-/* Two columns filling the tab: adding and what's being added on the left, your Spotify and settings on the
-   right. Each column scrolls on its own, and its main card takes the spare height. */
-.mx-dl { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; height: 100%; }
-.mx-dl-main, .mx-dl-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; }
-.mx-dl .mx-card { flex: 0 0 auto; }
-.mx-dl .mx-jobs-card, .mx-dl .mx-sp-card { flex: 1 0 auto; }
-.mx-jobs-card .mx-jobs, .mx-sp-card .mx-sp-body { flex: 1; }
-.mx-jobs-card .mx-jobs:has(> .mx-jobs-empty), .mx-sp-card .mx-sp-body:has(> .mx-sp-empty:only-child) { justify-content: center; align-items: center; text-align: center; }
-.mx-sp-card .mx-sp-body > .mx-sp-empty:only-child { flex-direction: column; }
-.mx-sp-card .mx-sp-list { max-height: max(420px, 55vh); }
+.mx-download { overflow-y: auto; container-type: inline-size; }
+/* The add bar across the top; under it the queue and a side panel, filling the tab. */
+.mx-dl { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; height: 100%; }
+.mx-dl .mx-top { grid-column: 1 / -1; }
+.mx-dl .mx-jobs-card, .mx-dl .mx-side { min-height: 0; overflow-y: auto; }
+.mx-jobs-card .mx-jobs { flex: 1 0 auto; }
+.mx-jobs:has(> .mx-jobs-empty) { justify-content: center; }
 @container (max-width: 860px) {
-  .mx-dl { display: flex; flex-direction: column; height: auto; min-height: 100%; }
-  .mx-dl-main, .mx-dl-side { flex: 0 0 auto; overflow: visible; }
+  .mx-dl { display: flex; flex-direction: column; height: auto; }
+  .mx-dl .mx-jobs-card, .mx-dl .mx-side { flex: 0 0 auto; overflow: visible; }
+}
+
+.mx-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px 16px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(120deg, #ff6b8b, #8b5cf6 45%, #38bdf8 75%, #ff6b8b) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: mx-flow 12s linear infinite;
+}
+.mx-top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(60% 130% at 0% 0%, rgb(255 107 139 / 0.20), transparent 70%),
+    radial-gradient(50% 120% at 100% 0%, rgb(139 92 246 / 0.22), transparent 70%);
+  pointer-events: none;
+}
+.mx-top > * { position: relative; }
+@keyframes mx-flow { to { background-position: 0 0, 300% 0; } }
+.mx-top-head { display: flex; align-items: center; gap: 14px; }
+.mx-top-head h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.mx-top-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.mx-eq { display: flex; align-items: flex-end; gap: 3px; width: 46px; height: 46px; padding: 11px 9px; box-sizing: border-box; border-radius: 13px; background: linear-gradient(135deg, #ff6b8b, #8b5cf6); }
+.mx-eq i { flex: 1; height: 40%; border-radius: 2px; background: #fff; animation: mx-eq 1.1s ease-in-out infinite alternate; }
+.mx-eq i:nth-child(2) { animation-delay: -0.8s; }
+.mx-eq i:nth-child(3) { animation-delay: -0.35s; }
+.mx-eq i:nth-child(4) { animation-delay: -0.95s; }
+.mx-eq i:nth-child(5) { animation-delay: -0.55s; }
+@keyframes mx-eq { from { height: 20%; } to { height: 100%; } }
+.mx-top-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mx-sources { display: flex; flex-wrap: wrap; gap: 6px; }
+.mx-sources span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; background: color-mix(in srgb, var(--source) 13%, transparent); border: 1px solid color-mix(in srgb, var(--source) 35%, transparent); }
+.mx-sources span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--source); }
+
+.mx-side-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--panel-2); }
+.mx-side-tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 12.5px var(--font-body); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.mx-side-tabs button:hover { color: var(--text); }
+.mx-side-tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 6px rgb(0 0 0 / 0.35); }
+.mx-side-tabs .material-symbols-outlined { font-size: 17px; }
+.mx-tools-dot { width: 7px; height: 7px; border-radius: 50%; background: #fbbf24; }
+.mx-tools-dot.ok { background: #4ade80; }
+.mx-panel { display: flex; flex-direction: column; gap: 10px; flex: 1 0 auto; }
+.mx-panel[hidden] { display: none; }
+.mx-tools-body { display: flex; flex-direction: column; gap: 8px; }
+.mx-tools-body p { margin: 0; }
+.mx-tools-label { margin-top: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mx-tool-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); }
+.mx-tool-row.ok { border-color: color-mix(in srgb, #4ade80 35%, var(--border)); background: color-mix(in srgb, #4ade80 6%, transparent); }
+.mx-tool-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mx-tool-state .material-symbols-outlined { font-size: 17px; }
+.mx-tool-row.ok .mx-tool-state { color: #4ade80; }
+
+.mx-jobs .mx-job { animation: mx-rise 0.25s ease-out; }
+@keyframes mx-rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .mx-top, .mx-eq i, .mx-jobs .mx-job { animation: none; }
 }
 
 .mx-card {
@@ -710,16 +770,6 @@
 .mx-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
 /* "Add music" hero */
-.mx-dl-hero {
-  padding: 18px;
-  gap: 8px;
-  background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 60%),
-    var(--panel);
-}
-.mx-dl-hero-title { margin: 0; font-size: 18px; font-weight: 700; }
-.mx-dl-hero-sub { margin: 0 0 4px; font-size: 13px; }
-.mx-dl-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
 .mx-dl-bar {
   display: flex;
   align-items: center;
@@ -774,9 +824,6 @@
 .mx-dl-options select option, .mx-dl-options select optgroup { background: var(--panel-2); color: var(--text); }
 .mx-dl-error { color: var(--danger); font-size: 13px; }
 .mx-dl-hint { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.mx-dl-tips { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
-.mx-dl-tips span { display: inline-flex; align-items: center; gap: 5px; }
-.mx-dl-tips .material-symbols-outlined { font-size: 16px; }
 .mx-btn-small { height: 28px; padding: 0 12px !important; font-size: 12.5px; }
 .mx-job-details { font-size: 12px; color: var(--muted); }
 .mx-jobs-empty { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px 0 !important; }

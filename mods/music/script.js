@@ -1213,33 +1213,17 @@ function parseDownloadInput(text) {
 // their pages) lists its songs to anyone. Each song is then found on YouTube Music and downloaded
 // with yt-dlp, which comes with spotDL. Nothing here signs in or uses a Spotify token.
 
-const EMBED_LIMIT = 100; // the embed page lists at most this many songs of a playlist
+const { EMBED_LIMIT } = window.ModAPI.musicMod.scrape;
 const YTDLP_CONFIG = 'yt-dlp-job.conf';
+const YTDLP_PROBE = 'yt-dlp-probe.jsonl';
 const YTDLP_SAVED = 'MODAPP-SAVED ';
 const YTDLP_FORMAT = { mp3: 'mp3', m4a: 'm4a', opus: 'opus', flac: 'flac', ogg: 'vorbis', wav: 'wav' };
 
-// { name, tracks: [{ title, artists, durationMs }] }, or null when the link isn't public (or the page changed).
 async function readPublicSpotify(kind, url) {
-  const id = /\/(?:track|album|playlist)\/([A-Za-z0-9]+)/.exec(url)?.[1];
-  if (!id || !['track', 'album', 'playlist'].includes(kind)) return null;
-  let page;
-  try {
-    const res = await (await native()).net.fetch(`https://open.spotify.com/embed/${kind}/${id}`);
-    if (res.code !== 0) return null;
-    page = res.stdout;
-  } catch { return null; }
-  const json = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(page)?.[1];
-  let entity;
-  try { entity = JSON.parse(json).props.pageProps.state.data.entity; } catch { return null; }
-  if (!entity) return null;
-  if (kind === 'track') {
-    const artists = (entity.artists || []).map((a) => a.name).filter(Boolean).join(', ');
-    return entity.name ? { name: '', tracks: [{ title: entity.name, artists, durationMs: entity.duration }] } : null;
-  }
-  const tracks = (entity.trackList || [])
-    .filter((t) => t.title && t.isPlayable !== false)
-    .map((t) => ({ title: t.title, artists: t.subtitle || '', durationMs: t.duration }));
-  return tracks.length ? { name: entity.name || '', tracks } : null;
+  return window.ModAPI.musicMod.scrape.readPublicSpotify(kind, url, async (page) => {
+    const res = await (await native()).net.fetch(page);
+    return res.code === 0 ? res.stdout : '';
+  });
 }
 
 // A file name like spotDL's "{artists} - {title}", minus characters Windows doesn't allow.
@@ -1251,6 +1235,10 @@ function safeFileName(text) {
 function confArg(value) {
   return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, ' ')}"`;
 }
+
+// yt-dlp, FFmpeg, Deno and spotDL, fetched on demand (tools.js).
+const tools = window.ModAPI.musicMod.createTools({ native, getShellInfo, runInTerminal, quoteArg });
+const NEEDED_TOOLS = ['ytdlp', 'ffmpeg', 'deno'];
 
 const downloads = {
   jobs: [],          // { id, query, kind, format, target, status, total, done, skipped, failed, listName, log[], errors[], notes:Set, controller }
@@ -1306,7 +1294,7 @@ const downloads = {
     if (this.account.status === 'signing-in') return;
     await store.ready();
     if (!store.config.command) {
-      this.account = { status: 'signed-out', message: 'Set up spotDL first.', log: [], controller: null };
+      this.account = { status: 'signed-out', message: 'Install spotDL first, under Tools.', log: [], controller: null };
       this.emit('account');
       return;
     }
@@ -1436,32 +1424,73 @@ const downloads = {
     }
   },
 
+  // Makes sure yt-dlp, FFmpeg and Deno are there, fetching them the first time. A yt-dlp of your own
+  // choosing (Settings) is kept; if the download fails, one already on the computer still works.
+  async prepare(job) {
+    await store.ready();
+    job.status = 'running';
+    // Until a terminal starts, Cancel only has to stop the wait.
+    job.controller.cancel = () => { job.controller.cancelled = true; };
+    this.emit('jobs');
+    try {
+      await tools.install(NEEDED_TOOLS, { controller: job.controller, say: (text) => { job.stage = text; job.log.push(text); this.emit('jobs'); } });
+    } catch (error) {
+      if (job.controller.cancelled) return;
+      job.log.push(error.message || String(error));
+      if (!store.config.ytdlpCommand) await this.detectYtdlp();
+      if (!store.config.ytdlpCommand) throw error;
+    } finally {
+      job.stage = '';
+    }
+    await this.useOwnTools();
+  },
+
+  // Points the yt-dlp command at the downloaded copy, unless you chose one yourself.
+  async useOwnTools() {
+    const path = tools.path('ytdlp');
+    if (!path || store.config.ytdlpCustom) return;
+    const command = quoteArg(path, (await getShellInfo()).windows);
+    if (store.config.ytdlpCommand === command) return;
+    Object.assign(store.config, { ytdlpCommand: command, ytdlpVersion: '2026.12.12', ytdlpDetectFailed: false });
+    await store.saveConfig();
+    this.emit('config');
+  },
+
+  // Downloads spotDL and uses it, for the things only it can do.
+  async installSpotdl() {
+    await tools.install(['ffmpeg', 'spotdl']);
+    const command = quoteArg(tools.path('spotdl'), (await getShellInfo()).windows);
+    Object.assign(store.config, { command, version: '4.6.0', detectFailed: false });
+    await store.saveConfig();
+    this.emit('config');
+  },
+
   async run(job) {
     if (job.source !== 'spotdl') return this.runYtdlp(job);
     await store.ready();
-    if (!store.config.command) throw new Error('spotDL isn\'t set up yet. Use "Find spotDL" or "Choose file…" below.');
     if (this.account.status === 'unknown') await this.checkAccount();
     if (job.kind === 'saved' && !this.signedIn()) {
       job.notes.add('needs-sign-in');
       throw new Error('Liked Songs needs you to sign in to Spotify first (Settings → Spotify account, below).');
     }
     if (job.kind === 'search' || ['track', 'album', 'playlist'].includes(job.kind)) {
-      if (!store.config.ytdlpCommand) await this.detectYtdlp();
-      if (store.config.ytdlpCommand) {
-        job.status = 'running';
-        // Until the terminal starts, Cancel only has to stop the song-list lookup.
-        job.controller.cancel = () => { job.controller.cancelled = true; };
-        this.emit('jobs');
-        const pub = job.kind === 'search' ? { name: '', tracks: [{ search: job.query }] } : await readPublicSpotify(job.kind, job.query);
-        // A playlist cut off at the embed page's limit still goes through spotDL when it has a way into
-        // Spotify, to get every song.
-        const cutOff = job.kind === 'playlist' && pub?.tracks.length >= EMBED_LIMIT;
-        if (pub && (!cutOff || !(this.signedIn() || store.config.spotifyClientId))) {
-          if (cutOff) job.notes.add('first-100');
-          return this.runPublic(job, pub);
-        }
+      await this.prepare(job);
+      if (job.controller.cancelled) { job.status = 'cancelled'; return; }
+      const pub = job.kind === 'search' ? { name: '', tracks: [{ search: job.query }] } : await readPublicSpotify(job.kind, job.query);
+      // A playlist cut off at the embed page's limit still goes through spotDL when it has a way into
+      // Spotify, to get every song.
+      const cutOff = job.kind === 'playlist' && pub?.tracks.length >= EMBED_LIMIT;
+      const spotdlCan = store.config.command && (this.signedIn() || store.config.spotifyClientId);
+      if (pub && !(cutOff && spotdlCan)) {
+        if (cutOff) job.notes.add('first-100');
+        return this.runPublic(job, pub);
       }
     }
+    if (!store.config.command) {
+      job.notes.add('needs-spotdl');
+      throw new Error('This needs spotDL. Install it under Tools, then retry.');
+    }
+    await tools.install(['ffmpeg']).catch(() => {}); // spotDL can also have its own
 
     const api = await native();
     const info = await getShellInfo();
@@ -1486,6 +1515,7 @@ const downloads = {
         '--simple-tui',
         '--print-errors',
         ...this.spotifyArgs(),
+        ...(tools.path('ffmpeg') ? ['--ffmpeg', tools.path('ffmpeg')] : []),
         ...(useAuth ? this.authArgs() : []),
       ].map((a) => quoteArg(a, info.windows));
       job.usedAuth = useAuth && this.signedIn();
@@ -1549,30 +1579,14 @@ const downloads = {
       const output = name
         ? `${LIBRARY_DIR}/${name.replace(/%/g, '%%')}.%(ext)s`
         : `${LIBRARY_DIR}/%(artist,creator,uploader)s - %(track,title)s.%(ext)s`;
-      const seconds = track.durationMs ? Math.round(track.durationMs / 1000) : 0;
-      // The best of the first few song results whose length matches Spotify's (±15 s); then, if none
-      // does, simply the top result.
-      const attempts = seconds ? [`duration >= ${seconds - 15} & duration <= ${seconds + 15}`, null] : [null];
       let saved = null;
-      for (const filter of attempts) {
-        const lines = [
-          confArg(`https://music.youtube.com/search?q=${encodeURIComponent(query)}#songs`),
-          '--playlist-items', filter ? '1:5' : '1',
-          ...(filter ? ['--match-filter', confArg(filter)] : []),
-          '--max-downloads', '1',
-          '-x', '--audio-format', YTDLP_FORMAT[job.format] || 'mp3', '--audio-quality', '0',
-          '--embed-metadata',
-          ...(ext === 'wav' ? [] : ['--embed-thumbnail']),
-          '--parse-metadata', confArg(':(?P<meta_description>)'),
-          '--parse-metadata', confArg(':(?P<meta_synopsis>)'),
-          '--no-overwrites', '--no-progress', '--newline',
+      // Runs yt-dlp with these options and notes what it says.
+      const ytdlp = async (options) => {
+        await api.fs.writeFile(YTDLP_CONFIG, [...options,
           ...(tools.ffmpeg ? ['--ffmpeg-location', confArg(tools.ffmpeg)] : []),
           ...(tools.deno ? ['--js-runtimes', confArg(`deno:${tools.deno}`)] : []),
-          '-o', confArg(output),
-          '--print', confArg(`after_move:${YTDLP_SAVED}%(filepath)s`),
-        ];
-        await api.fs.writeFile(YTDLP_CONFIG, lines.join('\n') + '\n');
-        const result = await runInTerminal(command, {
+        ].join('\n') + '\n');
+        return runInTerminal(command, {
           controller: job.controller,
           onLine: (text) => {
             const line = text.trimEnd();
@@ -1584,7 +1598,42 @@ const downloads = {
             else if (/^ERROR:/.test(line)) { job.errors.push(line.trim()); if (job.errors.length > 30) job.errors.shift(); }
           },
         });
-        if (saved || result.cancelled || job.notes.has('no-ytdlp') || job.notes.has('ffmpeg')) break;
+      };
+      const searchUrl = `https://music.youtube.com/search?q=${encodeURIComponent(query)}#songs`;
+      // A typed search takes the top result. A known song is compared with what the search finds: first the
+      // top result alone, and only if that isn't clearly right, the next few too.
+      let url = track.search ? searchUrl : null;
+      if (!track.search) {
+        const candidates = [];
+        let match = null;
+        for (const items of ['1', '2:5']) {
+          try { await api.fs.removeFile(YTDLP_PROBE); } catch { /* not there */ }
+          await ytdlp([confArg(searchUrl), '--playlist-items', items, '--simulate',
+            '--print-to-file', confArg('%(.{webpage_url,title,artist,uploader,duration})j'), confArg(YTDLP_PROBE)]);
+          if (job.controller.cancelled || job.notes.has('no-ytdlp')) break;
+          let text = '';
+          try { text = await api.fs.readFile(YTDLP_PROBE); } catch { /* nothing found */ }
+          for (const line of String(text).split('\n')) {
+            try { candidates.push(JSON.parse(line)); } catch { /* blank */ }
+          }
+          match = window.ModAPI.musicMod.scrape.pickMatch(track, candidates);
+          if (match?.sure) break;
+        }
+        url = match?.candidate.webpage_url || null;
+      }
+      if (url && !job.controller.cancelled && !job.notes.has('no-ytdlp')) {
+        await ytdlp([
+          confArg(url),
+          '--playlist-items', '1', '--max-downloads', '1',
+          '-x', '--audio-format', YTDLP_FORMAT[job.format] || 'mp3', '--audio-quality', '0',
+          '--embed-metadata',
+          ...(ext === 'wav' ? [] : ['--embed-thumbnail']),
+          '--parse-metadata', confArg(':(?P<meta_description>)'),
+          '--parse-metadata', confArg(':(?P<meta_synopsis>)'),
+          '--no-overwrites', '--no-progress', '--newline',
+          '-o', confArg(output),
+          '--print', confArg(`after_move:${YTDLP_SAVED}%(filepath)s`),
+        ]);
       }
       if (job.notes.has('no-ytdlp') || job.notes.has('ffmpeg') || job.controller.cancelled) break;
       if (saved) files.push(saved);
@@ -1592,7 +1641,9 @@ const downloads = {
       job.done += 1;
       this.emit('jobs');
     }
-    try { await api.fs.removeFile(YTDLP_CONFIG); } catch { /* already gone */ }
+    for (const file of [YTDLP_CONFIG, YTDLP_PROBE]) {
+      try { await api.fs.removeFile(file); } catch { /* already gone */ }
+    }
 
     await store.scan();
     const present = [...new Set(files)].filter((f) => store.byFile.has(f));
@@ -1610,12 +1661,8 @@ const downloads = {
   // search. The options go into a config file rather than the command line, so titles, paths and
   // yt-dlp's %(...)s templates never pass through a shell.
   async runYtdlp(job) {
-    await store.ready();
-    if (!store.config.ytdlpCommand) await this.detectYtdlp();
-    if (!store.config.ytdlpCommand) {
-      job.notes.add('no-ytdlp');
-      throw new Error('yt-dlp isn\'t set up. Use "Find yt-dlp" in Settings below.');
-    }
+    await this.prepare(job);
+    if (job.controller.cancelled) { job.status = 'cancelled'; return; }
     const api = await native();
     const info = await getShellInfo();
     job.status = 'running';
@@ -1750,7 +1797,7 @@ const downloads = {
 
   async setYtdlpCommand(command) {
     const clean = String(command || '').replace(/[\r\n]/g, ' ').trim();
-    if (!clean) { store.config.ytdlpCommand = ''; store.config.ytdlpVersion = ''; await store.saveConfig(); return { ok: true }; }
+    if (!clean) { Object.assign(store.config, { ytdlpCommand: '', ytdlpVersion: '', ytdlpCustom: false }); await store.saveConfig(); return { ok: true }; }
     if (/%/.test(clean)) return { ok: false, message: 'The command can\'t contain % signs.' };
     const result = await runShort(`${clean} --version`);
     const version = /(\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?)/.exec(`${result.stdout}\n${result.stderr}`);
@@ -1758,6 +1805,7 @@ const downloads = {
       return { ok: false, message: `That didn't run: ${(result.stderr || result.stdout || `exit code ${result.code}`).trim().slice(0, 200)}` };
     }
     store.config.ytdlpCommand = clean;
+    store.config.ytdlpCustom = true;
     store.config.ytdlpVersion = version[1];
     store.config.ytdlpDetectFailed = false;
     await store.saveConfig();
@@ -1969,6 +2017,9 @@ function ytdlpConfig(format, tools, searched) {
 async function findSpotdlTools() {
   const info = await getShellInfo();
   const found = {};
+  // The downloaded copies first; spotDL's own for anything that isn't there.
+  if (tools.folder('ffmpeg')) found.ffmpeg = tools.folder('ffmpeg');
+  if (tools.path('deno')) found.deno = tools.path('deno');
   try {
     const result = info.windows
       ? await runShort('for %t in (ffmpeg deno) do @if exist "%USERPROFILE%\\.spotdl\\%t.exe" echo %t=%USERPROFILE%\\.spotdl\\%t.exe')
@@ -3591,10 +3642,6 @@ const pageButtons = {
       this.notify(wv, parsed.error || 'That page can\'t be downloaded.', false);
       return;
     }
-    if (!store.config.command) {
-      this.notify(wv, 'Set up spotDL first: Music tab → Download → Settings.', false);
-      return;
-    }
     const busy = downloads.jobs.some((j) => j.query === parsed.jobs[0].query && (j.status === 'queued' || j.status === 'running'));
     if (busy) { this.notify(wv, 'Already downloading that.'); return; }
     const jobs = parsed.jobs.map((j) => ({ ...j }));
@@ -3673,7 +3720,7 @@ store.listeners.add((what) => { if (what === 'library') homeWidget?.refresh(); }
 
 // What download-ui.js needs from here.
 window.ModAPI.musicMod = Object.assign(window.ModAPI.musicMod || {}, {
-  shared: { SPOTIFY_REDIRECT_URI, SPOTIFY_MADE_PLAYLIST, FORMATS, FORMAT_LABELS, $, icon, escapeHtml, formatTime, native, store, player, parseDownloadInput, downloads, spotifyLibrary, cleanups, pageButtons },
+  shared: { SPOTIFY_REDIRECT_URI, SPOTIFY_MADE_PLAYLIST, FORMATS, FORMAT_LABELS, $, icon, escapeHtml, formatTime, native, store, player, parseDownloadInput, downloads, tools, spotifyLibrary, cleanups, pageButtons },
 });
 
 // The page button works even if the Music tab is never opened, so load settings now.

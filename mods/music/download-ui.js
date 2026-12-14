@@ -6,25 +6,29 @@
 
 // host: the Spotify sign-in window, which script.js owns.
 function createDownloadTab(downloadView, host) {
-  const { SPOTIFY_REDIRECT_URI, SPOTIFY_MADE_PLAYLIST, FORMATS, FORMAT_LABELS, $, icon, escapeHtml, formatTime, native, store, player, parseDownloadInput, downloads, spotifyLibrary, cleanups, pageButtons } = window.ModAPI.musicMod.shared;
+  const { SPOTIFY_REDIRECT_URI, SPOTIFY_MADE_PLAYLIST, FORMATS, FORMAT_LABELS, $, icon, escapeHtml, formatTime, native, store, player, parseDownloadInput, downloads, tools, spotifyLibrary, cleanups, pageButtons } = window.ModAPI.musicMod.shared;
   const downloadRendered = true; // the checks below date from when this lived in script.js
 
   // ---------------- download view ----------------
   function renderDownload() {
     downloadView.innerHTML = `
       <div class="mx-dl">
-        <div class="mx-dl-main">
-        <div class="mx-card mx-dl-hero">
-          <h2 class="mx-dl-hero-title">Add music to your library</h2>
-          <p class="mx-muted mx-dl-hero-sub">Paste a link from Spotify, YouTube, SoundCloud, Bandcamp, Deezer or Apple Music, or just type the name of a song.</p>
-          <div class="mx-dl-form">
-            <div class="mx-dl-bar">
-              <span class="mx-dl-bar-icon">${icon('link')}</span>
-              <textarea class="mx-dl-input" rows="1" placeholder="Paste a link, or search for a song"></textarea>
-              <button class="mx-btn mx-btn-primary mx-dl-go">${icon('download')}Add</button>
+        <section class="mx-top">
+          <div class="mx-top-head">
+            <span class="mx-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <div>
+              <h2>Add music</h2>
+              <p>Paste a link or type a song. It lands in your library with cover art.</p>
             </div>
-            <div class="mx-dl-error" hidden></div>
-            <div class="mx-dl-hint"></div>
+          </div>
+          <div class="mx-dl-bar">
+            <span class="mx-dl-bar-icon">${icon('link')}</span>
+            <textarea class="mx-dl-input" rows="1" placeholder="Paste a link, or search for a song"></textarea>
+            <button class="mx-btn mx-btn-primary mx-dl-go">${icon('download')}Add</button>
+          </div>
+          <div class="mx-dl-error" hidden></div>
+          <div class="mx-dl-hint"></div>
+          <div class="mx-top-foot">
             <div class="mx-dl-options">
               <label>${icon('playlist_add')}
                 <select class="mx-dl-target" title="Where the songs go"></select>
@@ -33,43 +37,45 @@ function createDownloadTab(downloadView, host) {
                 <select class="mx-dl-format" title="File type">${FORMATS.map((f) => `<option value="${f}">${escapeHtml(FORMAT_LABELS[f] || f.toUpperCase())}</option>`).join('')}</select>
               </label>
             </div>
-          </div>
-          <div class="mx-dl-tips">
-            <span>${icon('music_note')}Songs</span>
-            <span>${icon('album')}Albums</span>
-            <span>${icon('queue_music')}Playlists</span>
-            <span>${icon('favorite')}Type <b>liked songs</b> for your Liked Songs</span>
-          </div>
-        </div>
-
-          <div class="mx-card mx-jobs-card">
-            <div class="mx-card-head">
-              <h3>${icon('downloading')}Downloads</h3>
-              <button class="mx-btn mx-btn-ghost mx-dl-clear" hidden>Clear finished</button>
+            <div class="mx-sources">
+              ${[['Spotify', '#1ed760'], ['YouTube', '#ff4d4d'], ['SoundCloud', '#ff8a3d'], ['Bandcamp', '#4cc3d9'], ['Deezer', '#b56bff'], ['Apple Music', '#ff5c7c']]
+    .map(([name, color]) => `<span style="--source:${color}">${name}</span>`).join('')}
             </div>
-            <div class="mx-jobs"></div>
           </div>
-        </div>
+        </section>
 
-        <div class="mx-dl-side">
-          <div class="mx-card mx-sp-card">
-            <div class="mx-card-head">
-              <h3>${icon('queue_music')}Your Spotify playlists</h3>
-              <div class="mx-sp-head-actions"></div>
-            </div>
+        <section class="mx-card mx-jobs-card">
+          <div class="mx-card-head">
+            <h3>${icon('downloading')}Queue</h3>
+            <button class="mx-btn mx-btn-ghost mx-dl-clear" hidden>Clear finished</button>
+          </div>
+          <div class="mx-jobs"></div>
+        </section>
+
+        <section class="mx-card mx-side">
+          <nav class="mx-side-tabs">
+            <button type="button" data-panel-tab="spotify">${icon('queue_music')}Spotify</button>
+            <button type="button" data-panel-tab="tools">${icon('build')}Tools<span class="mx-tools-dot"></span></button>
+            <button type="button" data-panel-tab="settings">${icon('tune')}Settings</button>
+          </nav>
+          <div class="mx-panel mx-sp-card" data-panel-body="spotify">
+            <div class="mx-sp-head-actions"></div>
             <div class="mx-sp-body"></div>
           </div>
-
-          <details class="mx-card mx-setup" ${store.config.command ? '' : 'open'}>
-            <summary class="mx-card-head">
-              <h3>${icon('settings')}Settings</h3>
-              <span class="mx-setup-status"></span>
-            </summary>
+          <div class="mx-panel" data-panel-body="tools">
+            <div class="mx-tools-body"></div>
+          </div>
+          <div class="mx-panel mx-setup" data-panel-body="settings">
             <div class="mx-setup-body"></div>
-          </details>
-        </div>
+          </div>
+        </section>
       </div>
     `;
+    downloadView.querySelectorAll('[data-panel-tab]').forEach((b) => b.addEventListener('click', () => showPanel(b.dataset.panelTab)));
+    showPanel(panel);
+    tools.listeners.add(renderTools);
+    cleanups.push(() => tools.listeners.delete(renderTools));
+    tools.check().then(() => downloads.useOwnTools()).catch((e) => console.warn('[music] tool check failed', e));
 
     const input = $(downloadView, '.mx-dl-input');
     const formatSel = $(downloadView, '.mx-dl-format');
@@ -119,8 +125,59 @@ function createDownloadTab(downloadView, host) {
     renderSetup();
     renderSpotifyPlaylists();
     if (!store.config.command && !store.config.detectFailed) downloads.detect();
-    else if (!store.config.ytdlpCommand && !store.config.ytdlpDetectFailed) downloads.detectYtdlp();
     downloads.checkAccount();
+  }
+
+  // ---------------- side panel ----------------
+  let panel = 'spotify';
+  function showPanel(name) {
+    panel = name;
+    downloadView.querySelectorAll('[data-panel-tab]').forEach((b) => b.classList.toggle('active', b.dataset.panelTab === name));
+    downloadView.querySelectorAll('[data-panel-body]').forEach((el) => { el.hidden = el.dataset.panelBody !== name; });
+    if (name === 'tools') renderTools();
+  }
+
+  let installingAll = false;
+  function renderTools() {
+    const body = $(downloadView, '.mx-tools-body');
+    if (!body) return;
+    const list = tools.list();
+    const needed = list.filter((t) => t.required);
+    const ready = needed.every((t) => t.installed);
+    $(downloadView, '.mx-tools-dot').classList.toggle('ok', ready);
+    const row = (t) => {
+      const own = t.id === 'spotdl' && !t.installed && store.config.command;
+      const state = t.busy ? `${icon('progress_activity', 'mx-spin')}Downloading…`
+        : t.installed ? `${icon('check_circle')}Installed`
+          : own ? `${icon('check_circle')}Using yours`
+            : !t.available ? 'Not available for this computer'
+              : `<button class="mx-btn mx-btn-small" data-tool="${t.id}">${icon('download')}Get</button>`;
+      return `
+        <div class="mx-tool-row ${t.installed || own ? 'ok' : ''}">
+          <div><b>${t.label}</b> <span class="mx-muted">${t.version}</span><div class="mx-muted mx-small">${t.does}</div>
+          ${t.error ? `<div class="mx-setup-msg error">${escapeHtml(t.error)}</div>` : ''}</div>
+          <span class="mx-tool-state">${state}</span>
+        </div>`;
+    };
+    body.innerHTML = `
+      <p class="mx-muted mx-small">${ready ? 'Everything needed for downloads is here.' : 'These are fetched automatically the first time you add something (about 150 MB), or get them now.'}</p>
+      ${needed.map(row).join('')}
+      ${ready ? '' : `<button class="mx-btn mx-btn-primary" data-tool="all" ${installingAll || needed.some((t) => t.busy) ? 'disabled' : ''}>${icon('bolt')}Get all three</button>`}
+      <div class="mx-tools-label">Optional</div>
+      ${list.filter((t) => !t.required).map(row).join('')}`;
+    body.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.dataset.tool;
+      b.disabled = true;
+      try {
+        if (id === 'spotdl') await downloads.installSpotdl();
+        else {
+          installingAll = id === 'all';
+          await tools.install(id === 'all' ? needed.map((t) => t.id) : [id]);
+          await downloads.useOwnTools();
+        }
+      } catch (e) { console.warn('[music] install failed', e); } // the row shows why
+      finally { installingAll = false; renderTools(); }
+    }));
   }
 
   // ---------------- your Spotify playlists ----------------
@@ -141,8 +198,7 @@ function createDownloadTab(downloadView, host) {
   function openOwnAppSetup() {
     const details = [...downloadView.querySelectorAll('.mx-account details')].find((d) => /own Spotify app/.test(d.querySelector('summary')?.textContent || ''));
     if (!details) return;
-    const settings = downloadView.querySelector('.mx-setup');
-    if (settings) settings.open = true;
+    showPanel('settings');
     details.open = true;
     details.scrollIntoView({ behavior: 'smooth', block: 'center' });
     details.querySelector('[data-account="client-id"]')?.focus({ preventScroll: true });
@@ -184,9 +240,12 @@ function createDownloadTab(downloadView, host) {
         ? `<div class="mx-muted mx-sp-empty">${icon('progress_activity', 'mx-spin')}${account === 'signing-in' ? 'Waiting for the Spotify sign-in…' : 'Checking your Spotify sign-in…'}</div>`
         : `<div class="mx-sp-empty">
              <span class="mx-muted">Sign in to Spotify to see your private playlists and Liked Songs here, each with a Download button.</span>
-             <button class="mx-btn mx-btn-primary" data-sp="signin" ${store.config.command ? '' : 'disabled'}>${icon('login')}Sign in to Spotify</button>
+             ${store.config.command
+    ? `<button class="mx-btn mx-btn-primary" data-sp="signin">${icon('login')}Sign in to Spotify</button>`
+    : `<button class="mx-btn mx-btn-primary" data-sp="spotdl">${icon('download')}Get spotDL first</button>`}
            </div>`;
       body.querySelector('[data-sp="signin"]')?.addEventListener('click', () => downloads.signIn());
+      body.querySelector('[data-sp="spotdl"]')?.addEventListener('click', () => showPanel('tools'));
       return;
     }
     // First time this session: show the saved copy right away, then check Spotify if it's old.
@@ -356,17 +415,14 @@ function createDownloadTab(downloadView, host) {
     if (jobs.some((j) => j.kind === 'saved')) {
       lines.push(signedIn
         ? { ok: true, text: 'Your Liked Songs will come from your signed-in Spotify account.' }
-        : { ok: false, text: 'To get your Liked Songs, sign in to Spotify first (Settings → Spotify account, below).' });
+        : { ok: false, text: 'To get your Liked Songs, sign in to Spotify first (Settings → Spotify account).' });
     }
     if (jobs.some((j) => j.kind === 'playlist' && SPOTIFY_MADE_PLAYLIST.test(j.query))) {
       lines.push({ ok: null, text: 'This is a playlist made by Spotify. Up to its first 100 songs can be added; if it fails, copy the songs into a playlist of your own and add that.' });
     } else if (jobs.some((j) => j.kind === 'playlist')) {
       lines.push(signedIn
         ? { ok: true, text: 'Signed in to Spotify, so your private playlists work too.' }
-        : { ok: null, text: 'Public playlists work without signing in. For a private one, sign in to Spotify in Settings below.' });
-    }
-    if (jobs.some((j) => j.source && j.source !== 'spotdl') && !store.config.ytdlpCommand) {
-      lines.push({ ok: false, text: 'Links other than Spotify need yt-dlp. Set it up in Settings → Advanced below.' });
+        : { ok: null, text: 'Public playlists work without signing in. For a private one, sign in to Spotify under Settings.' });
     }
     if (jobs.some((j) => j.source === 'deezer' || j.source === 'apple')) {
       lines.push({ ok: null, text: 'Deezer and Apple Music are DRM-protected: their song list is read, and each song is downloaded from YouTube Music.' });
@@ -395,7 +451,7 @@ function createDownloadTab(downloadView, host) {
       const lockIcon = job.usedAuth ? ` ${icon('lock', 'mx-inline-icon')}` : '';
       const statusText = {
         queued: 'Up next',
-        running: job.total ? `Getting song ${Math.min(job.done + 1, job.total)} of ${job.total}` : 'Finding the songs…',
+        running: job.stage || (job.total ? `Getting song ${Math.min(job.done + 1, job.total)} of ${job.total}` : 'Finding the songs…'),
         done: (() => {
           const n = job.files?.length || job.done;
           const added = n - (job.skipped || 0);
@@ -409,17 +465,18 @@ function createDownloadTab(downloadView, host) {
         cancelled: 'Stopped',
       }[job.status];
       const notes = [];
-      if (job.notes.has('ffmpeg')) notes.push('A converter the downloads need (FFmpeg) is missing. Open Settings → Advanced below and press Install FFmpeg, then try again.');
-      if (job.notes.has('deno')) notes.push('Some songs may need an extra helper (Deno). If songs fail, install it in Settings → Advanced below.');
+      if (job.notes.has('ffmpeg')) notes.push('FFmpeg is missing. Get it under Tools, then retry.');
+      if (job.notes.has('deno')) notes.push('Some songs may need Deno. Get it under Tools.');
       if (job.notes.has('ytmusic')) notes.push('YouTube Music seems to be blocking downloads right now. Try again later, or with a VPN.');
-      if (job.notes.has('no-ytdlp')) notes.push('The downloader (yt-dlp) is missing. Find or install it in Settings → Advanced below.');
+      if (job.notes.has('no-ytdlp')) notes.push('yt-dlp is missing. Get it under Tools.');
+      if (job.notes.has('needs-spotdl')) notes.push('Artists, Liked Songs and private playlists need spotDL. Get it under Tools, then retry.');
       if (job.notes.has('ytblock')) notes.push('YouTube is blocking requests from this connection for now. Wait a while, or try another network or a VPN.');
       if (job.notes.has('quota')) {
         notes.push(store.config.spotifyClientId
           ? 'Spotify has blocked your app for now. Try again after the block ends.'
           : 'Spotify has blocked the download tool for now. Your own free Spotify app (Settings → Spotify account) avoids this.');
       }
-      if (job.notes.has('first-100')) notes.push('Only the first 100 songs of a playlist can be added without a Spotify account. Sign in in Settings below to get the rest.');
+      if (job.notes.has('first-100')) notes.push('Only the first 100 songs of a playlist can be added without a Spotify account. Sign in under Settings to get the rest.');
       if (job.notes.has('spotify-blocked')) {
         notes.push(store.config.spotifyClientId
           ? 'Spotify turned down the connection. Check your Spotify app\'s Client ID and secret in Settings → Spotify account.'
@@ -430,11 +487,11 @@ function createDownloadTab(downloadView, host) {
           ? 'Spotify is asking us to slow down. Wait a while and try again.'
           : 'Spotify is limiting the download tool, sometimes for a whole day. Your own free Spotify app (Settings → Spotify account) avoids this.');
       }
-      if (job.notes.has('needs-sign-in')) notes.push('Sign in to Spotify in Settings below, then try again.');
+      if (job.notes.has('needs-sign-in')) notes.push('Sign in to Spotify under Settings, then try again.');
       if (job.notes.has('private')) {
         notes.push(job.usedAuth
           ? 'Spotify couldn\'t open this playlist. Make sure your signed-in account owns or follows it.'
-          : 'This playlist looks private. Sign in to Spotify in Settings below, then try again.');
+          : 'This playlist looks private. Sign in to Spotify under Settings, then try again.');
       }
       if (job.notes.has('spotify-made')) notes.push('Spotify doesn\'t share this playlist (one it made itself). Add its songs to a playlist of your own and add that instead.');
       if (job.notes.has('auth-refused')) notes.push('Spotify turned down the sign-in. Set up your own free Spotify app in Settings → Spotify account, then sign in again.');
@@ -483,25 +540,13 @@ function createDownloadTab(downloadView, host) {
 
   function renderSetup() {
     if (!downloadRendered) return;
-    const statusEl = $(downloadView, '.mx-setup-status');
     const body = $(downloadView, '.mx-setup-body');
     const c = store.config;
-    statusEl.className = `mx-setup-status ${c.command ? 'ok' : 'missing'}`;
-    statusEl.innerHTML = downloads.detecting
-      ? `${icon('progress_activity', 'mx-spin')}Getting ready…`
-      : c.command ? `${icon('check_circle')}Ready` : `${icon('error')}Needs setup`;
     const tool = downloads.tool;
     const findButtons = `
-        <button class="mx-btn ${c.command ? '' : 'mx-btn-primary'}" data-setup="detect" ${downloads.detecting ? 'disabled' : ''}>${icon('search')}Find it automatically</button>
+        <button class="mx-btn" data-setup="detect" ${downloads.detecting ? 'disabled' : ''}>${icon('search')}Find spotDL on this computer</button>
         <button class="mx-btn" data-setup="pick">${icon('folder_open')}Choose the file…</button>`;
     body.innerHTML = `
-      ${c.command ? '' : `
-        <div class="mx-setup-intro">
-          <p>${c.detectFailed
-            ? 'Downloads need a free tool called <b>spotDL</b>, and it isn\'t on this computer yet. Install it (for example with <code>pip install spotdl</code>, or download it from its GitHub page), then press <b>Find it automatically</b>.'
-            : 'Looking for the download tool (spotDL) on this computer…'}</p>
-          <div class="mx-setup-row">${findButtons}</div>
-        </div>`}
       ${renderAccountSection(c)}
       <label class="mx-check">
         <input type="checkbox" data-setup="page-button" ${c.pageButton !== false ? 'checked' : ''}>
@@ -510,13 +555,8 @@ function createDownloadTab(downloadView, host) {
       <details class="mx-advanced">
         <summary>Advanced</summary>
         <div class="mx-advanced-body">
-          ${c.command ? `<p class="mx-muted mx-small">Download tool: spotDL ${escapeHtml(c.version || '')}</p><code class="mx-cmd">${escapeHtml(c.command)}</code>
-          <div class="mx-setup-row">${findButtons}</div>` : ''}
-          <p class="mx-muted mx-small">Helpers the download tool can install for you, if a download asks for them:</p>
-          <div class="mx-setup-row">
-            <button class="mx-btn mx-btn-ghost" data-setup="ffmpeg" ${!c.command || tool?.status === 'running' ? 'disabled' : ''}>${icon('graphic_eq')}Install FFmpeg</button>
-            <button class="mx-btn mx-btn-ghost" data-setup="deno" ${!c.command || tool?.status === 'running' ? 'disabled' : ''}>${icon('javascript')}Install Deno</button>
-          </div>
+          ${c.command ? `<p class="mx-muted mx-small">spotDL ${escapeHtml(c.version || '')}</p><code class="mx-cmd">${escapeHtml(c.command)}</code>` : ''}
+          <div class="mx-setup-row">${findButtons}</div>
           ${renderYtdlpSection(c)}
           <p class="mx-muted mx-small">Custom command (run from this mod's data folder; songs go to <code>library\\</code> inside it):</p>
           <div class="mx-setup-row">
@@ -555,8 +595,6 @@ function createDownloadTab(downloadView, host) {
     });
     wireAccountSection(body);
     wireYtdlpSection(body, say);
-    $(body, '[data-setup="ffmpeg"]').addEventListener('click', () => downloads.runTool('Installing FFmpeg', '--download-ffmpeg'));
-    $(body, '[data-setup="deno"]').addEventListener('click', () => downloads.runTool('Installing Deno', '--download-deno'));
     const toolLog = $(body, '.mx-tool .mx-log');
     if (toolLog) toolLog.scrollTop = toolLog.scrollHeight;
   }
@@ -573,7 +611,7 @@ function createDownloadTab(downloadView, host) {
           <span class="mx-account-icon">${icon('travel_explore')}</span>
           <div class="mx-account-text">
             <div class="mx-account-title">yt-dlp</div>
-            <div class="mx-muted mx-small">Downloads everything that isn't Spotify: YouTube, YouTube Music, SoundCloud, Bandcamp, Mixcloud and more, plus the songs of Deezer and Apple Music links. It uses spotDL's FFmpeg and Deno when you've installed them.</div>
+            <div class="mx-muted mx-small">Downloads everything that isn't Spotify: YouTube, YouTube Music, SoundCloud, Bandcamp, Mixcloud and more, plus the songs of Deezer and Apple Music links. Music downloads its own copy (see Tools); set one here only to override it.</div>
           </div>
           <span class="mx-account-status">${badge}</span>
         </div>
@@ -635,7 +673,7 @@ function createDownloadTab(downloadView, host) {
       : status === 'signing-in'
         ? `${account.authUrl ? `<button class="mx-btn" data-account="window">${icon('open_in_new')}${account.printedUrl ? 'Show sign-in page' : 'Sign in here instead'}</button>` : ''}
            <button class="mx-btn mx-btn-ghost" data-account="cancel">${icon('close')}Cancel</button>`
-        : `<button class="mx-btn mx-btn-primary" data-account="signin" ${!c.command || status === 'unknown' ? 'disabled' : ''}>${icon('login')}Sign in to Spotify</button>`;
+        : `<button class="mx-btn mx-btn-primary" data-account="signin" ${!c.command || status === 'unknown' ? 'disabled' : ''}>${icon('login')}Sign in to Spotify</button>${c.command ? '' : '<span class="mx-muted mx-small">Needs spotDL (see Tools).</span>'}`;
     const failedLog = status === 'signed-out' && account.message && account.log.length;
     return `
       <div class="mx-account mx-account-${status}">

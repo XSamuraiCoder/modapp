@@ -200,6 +200,17 @@ function ensureRuntimeSettingsFiles() {
 // Copy them into the writable mods folder (userData/mods) on every launch.
 const bundledModsDir = path.join(process.resourcesPath || '', 'mods');
 
+function hasNewerCore() {
+  const installed = readJson(path.join(modsDir, 'core', 'mod.json'), null);
+  const bundled = readJson(path.join(bundledModsDir, 'core', 'mod.json'), null);
+  return !!installed && !!bundled && compareVersions(installed.version, bundled.version) > 0 && appSupports(installed.minApp);
+}
+
+// mod.json "minApp": the oldest modapp a mod works with.
+function appSupports(minApp) {
+  return !minApp || compareVersions(app.getVersion(), minApp) >= 0;
+}
+
 function syncBundledMods() {
   if (isDev || !fs.existsSync(bundledModsDir)) return;
   fs.mkdirSync(modsDir, { recursive: true });
@@ -207,6 +218,8 @@ function syncBundledMods() {
   const deleted = new Set(modManager.removedIds());
   for (const entry of fs.readdirSync(bundledModsDir, { withFileTypes: true })) {
     if (!entry.isDirectory() || deleted.has(entry.name)) continue;
+    // A Core updated from the mod index stays until the app ships one at least as new.
+    if (entry.name === 'core' && hasNewerCore()) continue;
     fs.cpSync(path.join(bundledModsDir, entry.name), path.join(modsDir, entry.name), {
       recursive: true,
       force: true,
@@ -277,6 +290,26 @@ function devStamps(modDir) {
   return { stamp: code.sort().join('|'), styleStamp: styles.sort().join('|') };
 }
 
+// mod.json "icon" is a Material Symbols name; "iconFile" is an image inside the mod, shown instead of it, and
+// "color" tints the mod's tile. (A separate key, so older app versions still show the symbol.)
+// Images are handed to the UI as data: URLs, where an SVG can't run scripts or load anything.
+const ICON_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
+const MAX_ICON_BYTES = 64 * 1024;
+const ICON_DATA_URL = /^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
+
+function modLook(modDir, manifest) {
+  const look = { iconUrl: '', color: /^#[0-9a-f]{6}$/i.test(manifest.color || '') ? manifest.color : '' };
+  const type = typeof manifest.iconFile === 'string' && ICON_TYPES[path.extname(manifest.iconFile).toLowerCase()];
+  if (!type) return look;
+  try {
+    const file = fs.realpathSync(path.join(modDir, manifest.iconFile));
+    if (file.startsWith(fs.realpathSync(modDir) + path.sep) && fs.statSync(file).size <= MAX_ICON_BYTES) {
+      look.iconUrl = `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
+    }
+  } catch { /* missing: the default icon shows */ }
+  return look;
+}
+
 function discoverMods() {
   const config = readJson(configPath, {});
   let entries;
@@ -293,6 +326,7 @@ function discoverMods() {
       const core = id === 'core';
       return {
         ...manifest,
+        ...modLook(path.join(modsDir, id), manifest),
         id,
         assetBase: `${pathToFileURL(path.join(modsDir, id)).href}/`,
         ...(isDev ? { dev: true, ...devStamps(path.join(modsDir, id)) } : { stamp: modStamp(path.join(modsDir, id), manifestPath) }),
@@ -638,7 +672,7 @@ let modIndexCache = null; // { at, index }
 function cleanIndexEntry(raw, base) {
   if (!raw || typeof raw !== 'object') return null;
   const id = typeof raw.id === 'string' ? raw.id : '';
-  if (!MOD_ID_PATTERN.test(id) || id === 'core') return null;
+  if (!MOD_ID_PATTERN.test(id)) return null;
   let url;
   try { url = new URL(String(raw.file || ''), base); } catch { return null; }
   if (url.protocol !== 'https:' || url.host !== base.host) return null; // zips live next to index.json
@@ -651,6 +685,9 @@ function cleanIndexEntry(raw, base) {
     author: text(raw.author, 80),
     description: text(raw.description, 500),
     icon: /^[a-z0-9_]{1,40}$/.test(raw.icon || '') ? raw.icon : '',
+    iconUrl: ICON_DATA_URL.test(raw.iconData || '') && raw.iconData.length <= MAX_ICON_BYTES * 1.4 ? raw.iconData : '',
+    color: /^#[0-9a-f]{6}$/i.test(raw.color || '') ? raw.color : '',
+    minApp: /^\d+\.\d+\.\d+$/.test(raw.minApp || '') ? raw.minApp : '',
     permissions: Array.isArray(raw.permissions) ? raw.permissions.filter((p) => typeof p === 'string').slice(0, 60) : [],
     url: url.href,
     size: raw.size,
@@ -690,7 +727,10 @@ async function modIndexWithState(options) {
     site: MOD_SITE_URL,
     mods: index.mods.map((entry) => {
       const mod = installed.get(entry.id);
-      const state = !mod ? 'available' : compareVersions(entry.version, mod.version) > 0 ? 'update' : 'installed';
+      let state = !mod ? 'available' : compareVersions(entry.version, mod.version) > 0 ? 'update' : 'installed';
+      // Running from source, Core is the repository's own files: never overwrite those.
+      if (state !== 'installed' && entry.id === 'core' && isDev) state = 'installed';
+      else if (state !== 'installed' && !appSupports(entry.minApp)) state = 'unsupported';
       return { ...entry, state, installedVersion: mod?.version || '' };
     }),
   };
@@ -701,6 +741,8 @@ async function installFromIndex(id) {
   let entry = (await fetchModIndex()).mods.find((m) => m.id === id);
   if (!entry) entry = (await fetchModIndex({ force: true })).mods.find((m) => m.id === id);
   if (!entry) throw new Error(`"${id}" isn't in the mod index`);
+  if (!appSupports(entry.minApp)) throw new Error(`"${entry.name}" ${entry.version} needs modapp ${entry.minApp} or newer. Update the app first.`);
+  if (id === 'core' && isDev) throw new Error('Core is run from source here; update the repository instead.');
   const indexHost = new URL(MOD_INDEX_URL).hostname;
   const zipPath = await downloadZipFile(entry.url, {
     fetchImpl: (target, init) => fetchPublic(new URL(target), init),
@@ -713,12 +755,15 @@ async function installFromIndex(id) {
     const data = fs.readFileSync(zipPath);
     const hash = require('crypto').createHash('sha256').update(data).digest('hex');
     if (data.length !== entry.size || hash !== entry.sha256) throw new Error('the downloaded zip doesn\'t match the mod index (it may have been updated just now; try again)');
-    staged = modManager.stage(zipPath, { idHint: id });
+    staged = modManager.stage(zipPath, { idHint: id, allowCore: id === 'core' });
   } finally {
     fs.rmSync(path.dirname(zipPath), { recursive: true, force: true });
   }
   if (staged.id !== id) { staged.cleanup(); throw new Error('the zip holds a different mod'); }
-  return confirmAndCommit(staged, `modapp mod index (${entry.name} ${entry.version})`);
+  const result = await confirmAndCommit(staged, `modapp mod index (${entry.name} ${entry.version})`);
+  // Core can't be swapped under the running page: reload the window to start the new one.
+  if (id === 'core' && !result.canceled) setTimeout(() => mainWindow?.webContents.reload(), 500);
+  return result;
 }
 
 ipcMain.handle('mods:index', async (event, { modId, force }) => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the mod index: one zip per mod in mods/ (everything except core, which ships inside the app) and an
+// Builds the mod index: one zip per mod in mods/ (including Core, so it can be updated without a new app) and an
 // index.json describing them. The output is what the `index` branch of the repository holds; the app reads
 // index.json from there (raw.githubusercontent.com) and the mod site (docs branch, /mods/) lists it.
 //
@@ -9,7 +9,7 @@
 //
 // index.json:
 //   { version: 1, updated, mods: [{ id, name, version, author, description, icon, permissions, file, size, sha256 }] }
-// (icon: a Material Symbols name from mod.json's "icon", or '')
+// (icon: a Material Symbols name from mod.json's "icon", or ''; iconData: its image icon as a data: URL)
 // `file` is relative to index.json. Zips are named <id>-<version>.zip, so a new version is a new address and no
 // cache (raw.githubusercontent.com caches for a few minutes) can hand out an old zip under a new version.
 'use strict';
@@ -23,7 +23,6 @@ const AdmZip = require('adm-zip');
 
 const root = path.resolve(__dirname, '..');
 const modsDir = path.join(root, 'mods');
-const BUILT_IN = new Set(['core']);
 const SKIPPED = new Set(['.git', '.hg', '.svn', '.DS_Store', 'Thumbs.db', 'desktop.ini', 'node_modules']);
 const BRANCH = 'index';
 
@@ -42,12 +41,23 @@ function addFolder(zip, dir, prefix = '') {
   }
 }
 
+// An image icon travels inside index.json, so the app can show it before the mod is installed. "icon"
+// stays a symbol name, which older versions of the app fall back to.
+const ICON_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
+function iconData(dir, icon) {
+  const type = typeof icon === 'string' && ICON_TYPES[path.extname(icon).toLowerCase()];
+  if (!type) return '';
+  const file = path.resolve(dir, icon);
+  if (!file.startsWith(dir + path.sep) || !fs.existsSync(file) || fs.statSync(file).size > 64 * 1024) return '';
+  return `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
+}
+
 function build() {
   fs.rmSync(path.join(outDir, 'mods'), { recursive: true, force: true });
   fs.mkdirSync(path.join(outDir, 'mods'), { recursive: true });
   const mods = [];
   for (const entry of fs.readdirSync(modsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory() || BUILT_IN.has(entry.name) || entry.name.startsWith('.')) continue;
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
     const dir = path.join(modsDir, entry.name);
     let manifest;
     try { manifest = JSON.parse(fs.readFileSync(path.join(dir, 'mod.json'), 'utf8')); } catch { continue; }
@@ -64,6 +74,9 @@ function build() {
       author: String(manifest.author || ''),
       description: String(manifest.description || ''),
       icon: typeof manifest.icon === 'string' && /^[a-z0-9_]{1,40}$/.test(manifest.icon) ? manifest.icon : '',
+      iconData: iconData(dir, manifest.iconFile),
+      color: /^#[0-9a-f]{6}$/i.test(manifest.color || '') ? manifest.color : '',
+      minApp: String(manifest.minApp || ''),
       permissions: Array.isArray(manifest.permissions) ? manifest.permissions.map(String) : [],
       file,
       size: data.length,

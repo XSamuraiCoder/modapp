@@ -1,8 +1,10 @@
 {
   "id": "modapp-messaging",
   "name": "Messaging",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "icon": "forum",
+  "iconFile": "icon.svg",
+  "color": "#3fa5e8",
   "author": "modapp",
   "description": "Discord, Telegram, WhatsApp and other web messengers in one tab. Every service keeps its own login and keeps running in the background.",
   "repository": "https://github.com/coolprojects123/modapp-messaging",

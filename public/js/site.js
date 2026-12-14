@@ -135,7 +135,7 @@
       dot.style.background = colorForId(tab.source || tab.id);
       btn.appendChild(dot);
 
-      btn.appendChild(Icon(tab.icon, { size: '16px' }));
+      btn.appendChild(window.ModAPI.modIcon(tab.source, tab.icon, { size: '18px' }));
       const label = document.createElement('span');
       label.textContent = tab.label;
       btn.appendChild(label);
@@ -152,7 +152,7 @@
       const btn = document.createElement('button');
       btn.className = 'icon-btn';
       btn.title = w.label;
-      btn.appendChild(Icon(w.icon, { size: '18px' }));
+      btn.appendChild(window.ModAPI.modIcon(w.source, w.icon, { size: '20px' }));
       btn.addEventListener('click', () => toggleWidget(w));
       widgetBar.appendChild(btn);
     }

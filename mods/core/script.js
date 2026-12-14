@@ -167,7 +167,7 @@ function createHomeCard(entry) {
 
   const head = document.createElement('header');
   head.className = 'home-card-head';
-  const icon = Icon(entry.icon, { size: '18px' });
+  const icon = ModAPI.modIcon(entry.source, entry.icon, { size: '20px' });
   icon.style.color = colorForId(entry.source || entry.id);
   const title = document.createElement('h2');
   title.textContent = entry.title;
@@ -252,16 +252,25 @@ async function showGetStarted(container) {
 // Shared by Settings → Mods and the home page. `install(ids)` installs those mods (each one is confirmed
 // in a dialog listing its permissions) and redraws.
 
+// A mod's tile: its own image, or a symbol on a tint of its colour.
+function modIconHtml(mod) {
+  const color = escapeHtml(mod.color || colorForId(mod.id));
+  return mod.iconUrl
+    ? `<span class="mod-badge image" style="--mod-color:${color}" aria-hidden="true"><img src="${escapeHtml(mod.iconUrl)}" alt="" draggable="false"></span>`
+    : `<span class="mod-badge" style="--mod-color:${color}" aria-hidden="true">${escapeHtml(mod.icon || 'extension')}</span>`;
+}
+
 function storeRowsHtml(mods) {
   return mods.map((m) => `
-    <div class="mod-row store-row">
-      <span class="store-icon" aria-hidden="true">${escapeHtml(m.icon || 'extension')}</span>
+    <div class="mod-row store-row" style="--mod-color:${escapeHtml(m.color || colorForId(m.id))}">
+      ${modIconHtml(m)}
       <div class="mod-info">
         <div class="mod-name">${escapeHtml(m.name)} <span class="store-version">${escapeHtml(m.state === 'update' ? `${m.installedVersion} → ${m.version}` : m.version)}</span></div>
         <div class="mod-desc">${escapeHtml(m.description)}</div>
       </div>
       ${m.state === 'installed'
         ? '<span class="core-badge">Installed</span>'
+        : m.state === 'unsupported' ? `<span class="core-badge" title="Update modapp first">Needs modapp ${escapeHtml(m.minApp)}</span>`
         : `<button type="button" class="toggle on" data-index-install="${escapeHtml(m.id)}">${m.state === 'update' ? 'Update' : 'Install'}</button>`}
     </div>`).join('');
 }
@@ -321,7 +330,7 @@ function applySettingsToShell(settings) {
 
 const SETTINGS_SECTIONS = [
   { id: 'general', label: 'General', icon: 'tune', width: '480px', height: '520px', render: renderGeneralSection },
-  { id: 'mods', label: 'Mods', icon: 'extension', width: '640px', height: 'min(650px, 90vh)', contentHeight: 'min(600px, calc(90vh - 50px))', render: renderModsSection },
+  { id: 'mods', label: 'Mods', icon: 'extension', width: '800px', height: 'min(650px, 90vh)', contentHeight: 'min(600px, calc(90vh - 50px))', render: renderModsSection },
   { id: 'updates', label: 'Updates', icon: 'update', width: '480px', height: '340px', render: renderUpdatesSection },
 ];
 
@@ -847,6 +856,7 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
           <button type="button" class="mods-view" data-view="installed">Installed <span class="mods-count">${list.length}</span></button>
           <button type="button" class="mods-view" data-view="store">Get mods <span class="mods-count new" hidden></span></button>
         </div>
+        <input type="search" class="mods-search" placeholder="Search installed mods" aria-label="Search installed mods">
         <button type="button" class="toggle" data-install title="Install from a .zip, a folder or a link">Install from file or link…</button>
       </div>
       <p class="settings-note muted mods-message" role="status"></p>
@@ -859,8 +869,8 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
             const name = escapeHtml(mod.name || mod.id);
             const id = escapeHtml(mod.id);
             return `
-            <div class="mod-row${!mod.core && !mod.enabled ? ' off' : ''}" ${mod.core ? '' : `draggable="true" data-mod-id="${id}"`}>
-              <span class="mod-badge" style="--mod-color:${colorForId(mod.id)}" aria-hidden="true">${escapeHtml(mod.icon || 'extension')}</span>
+            <div class="mod-row${!mod.core && !mod.enabled ? ' off' : ''}" style="--mod-color:${escapeHtml(mod.color || colorForId(mod.id))}" data-search="${escapeHtml(`${mod.name || mod.id} ${mod.description || ''}`.toLowerCase())}" ${mod.core ? '' : `draggable="true" data-mod-id="${id}"`}>
+              ${modIconHtml(mod)}
 
               <div class="mod-info">
                 <div class="mod-name">${name} <span class="store-version">${escapeHtml(mod.version || '')}</span></div>
@@ -870,9 +880,9 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
               ${mod.core ? '<span class="core-badge">Always on</span>' : `
                 <div class="mod-actions">
                   <button type="button" class="mod-icon-btn" data-move="-1" data-mod-id="${id}"
-                    aria-label="Load ${name} earlier" title="Load earlier" ${position <= 0 ? 'disabled' : ''}>keyboard_arrow_up</button>
+                    aria-label="Load ${name} earlier" title="Load earlier" ${position <= 0 ? 'disabled' : ''}>chevron_left</button>
                   <button type="button" class="mod-icon-btn" data-move="1" data-mod-id="${id}"
-                    aria-label="Load ${name} later" title="Load later" ${position === movable.length - 1 ? 'disabled' : ''}>keyboard_arrow_down</button>
+                    aria-label="Load ${name} later" title="Load later" ${position === movable.length - 1 ? 'disabled' : ''}>chevron_right</button>
                   <button type="button" class="mod-icon-btn danger" data-delete data-mod-id="${id}"
                     aria-label="Delete ${name}" title="Delete mod">delete</button>
                 </div>
@@ -896,6 +906,12 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
     };
     container.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
     showView(modsView);
+    const search = container.querySelector('.mods-search');
+    search.addEventListener('input', () => {
+      const wanted = search.value.trim().toLowerCase();
+      showView('installed');
+      container.querySelectorAll('.installed-mods .mod-row').forEach((row) => { row.hidden = !row.dataset.search.includes(wanted); });
+    });
 
     // How many updates are waiting, on the "Get mods" button.
     window.appAPI.modIndex?.(false).then((index) => {
@@ -986,7 +1002,7 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
     const dropTarget = (row, event) => {
       if (row.classList.contains('core-row')) return { id: movable[0], after: false };
       const box = row.getBoundingClientRect();
-      return { id: row.dataset.modId, after: event.clientY > box.top + box.height / 2 };
+      return { id: row.dataset.modId, after: event.clientX > box.left + box.width / 2 };
     };
 
     container.querySelectorAll('.mod-row').forEach((row) => {

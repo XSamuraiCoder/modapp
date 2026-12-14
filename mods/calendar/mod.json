@@ -1,7 +1,9 @@
 {
   "name": "Calendar",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "icon": "calendar_month",
+  "iconFile": "icon.svg",
+  "color": "#f26a43",
   "description": "Month/Week/Day/Agenda calendar with ICS sync.",
   "enabledByDefault": true,
   "permissions": ["net.fetch", "notifications.send"],

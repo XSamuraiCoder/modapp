@@ -256,7 +256,8 @@ function createModManager({ modsDir, configPath = path.join(modsDir, '.config.js
   }
 
   // Validates a zip file or folder and unpacks it into a temp folder. Nothing in modsDir is touched yet.
-  function stage(sourcePath, { idHint } = {}) {
+  // allowCore: only the mod index may replace Core (see installFromIndex); files and links can't.
+  function stage(sourcePath, { idHint, allowCore = false } = {}) {
     const stats = fs.statSync(sourcePath);
     const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'modapp-install-'));
     const cleanup = () => removeQuietly(staging);
@@ -282,7 +283,7 @@ function createModManager({ modsDir, configPath = path.join(modsDir, '.config.js
       }
       const id = sanitizeId(idHint || nameHint);
       if (!id) throw new Error('could not work out a valid mod id from the file name');
-      if (id === CORE_ID) throw new Error('"core" is reserved');
+      if (id === CORE_ID && !allowCore) throw new Error('"core" is reserved');
 
       return { id, manifest, dir: staging, cleanup, exists: fs.existsSync(path.join(modsDir, id)) };
     } catch (error) {

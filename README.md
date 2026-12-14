@@ -1,6 +1,6 @@
 # modapp
 
-**v3.8.0** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
+**v3.9.0** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
 
 A lightweight desktop app where the bare engine is genuinely bare — a topbar
 and blank space, nothing else — and everything visible comes from mods. The
@@ -40,6 +40,21 @@ node scripts/build-mod-index.js --publish  # build, commit and push to the index
 The app checks each zip's size and SHA-256 against the index and installs it through the usual
 permission dialog. Bump a mod's `version` in `mod.json` when you change it, so installed copies show
 **Update**. `MODAPP_MOD_INDEX=<url>` points the app at another index.
+
+## Mod icons
+
+In `mod.json`:
+
+```json
+"icon": "music_note",
+"iconFile": "icon.svg",
+"color": "#c065d8",
+```
+
+`icon` is a Material Symbols name. `iconFile` is an image inside the mod (SVG, PNG, WebP or JPEG, up to
+64 KB), shown instead of the symbol on the mod's tab, topbar button, Home cards, Settings → Mods and Get mods.
+`color` tints its card in the Mods tab. Keep `icon` even with an `iconFile`: older app versions show it.
+A mod can get the same element for its own UI with `ModAPI.modIcon(modId, symbol, { size })`.
 
 ## Run it
 
