@@ -1,14 +1,17 @@
 {
   "version": 1,
-  "updated": "2026-12-09T00:40:10.417Z",
+  "updated": "2026-12-14T00:55:50.301Z",
   "mods": [
     {
       "id": "browser",
       "name": "Browser",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "author": "modapp",
       "description": "A tabbed web browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and keyboard shortcuts. Background tabs are kept light so many tabs stay fast.",
       "icon": "language",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzhiZGY4Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMTgiLz48ZWxsaXBzZSBjeD0iMzIiIGN5PSIzMiIgcng9IjgiIHJ5PSIxOCIvPjxwYXRoIGQ9Ik0xNSAzMmgzNCIvPjwvZz4KPC9zdmc+Cg==",
+      "color": "#3b9df0",
+      "minApp": "",
       "permissions": [
         "webview.access",
         "webview.browser_session",
@@ -20,32 +23,59 @@
         "site.permissions",
         "downloads"
       ],
-      "file": "mods/browser-1.2.0.zip",
-      "size": 24455,
-      "sha256": "b03d16c0b328b76493e667d6dea3f9b5e609ab9f93411c0b4f27e7b4d0c7c885"
+      "file": "mods/browser-1.3.0.zip",
+      "size": 24892,
+      "sha256": "d9fa5521c600d96379b8b1940b36db44b4514656465481473d9485623b752a60"
     },
     {
       "id": "calendar",
       "name": "Calendar",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "author": "",
       "description": "Month/Week/Day/Agenda calendar with ICS sync.",
       "icon": "calendar_month",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmI5MjNjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZTExZDQ4Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHJlY3QgeD0iMTUiIHk9IjE4IiB3aWR0aD0iMzQiIGhlaWdodD0iMzEiIHJ4PSI2Ii8+PHBhdGggZD0iTTE1IDI4aDM0TTIzIDEzdjlNNDEgMTN2OSIvPjwvZz48cmVjdCB4PSIzNSIgeT0iMzQiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSIjZmZmIi8+Cjwvc3ZnPgo=",
+      "color": "#f26a43",
+      "minApp": "",
       "permissions": [
         "net.fetch",
         "notifications.send"
       ],
-      "file": "mods/calendar-1.0.0.zip",
-      "size": 23836,
-      "sha256": "661fb45267e89801f4a551a411e7b8322a7afe5e63563fe5ad953cdb20350148"
+      "file": "mods/calendar-1.2.0.zip",
+      "size": 24696,
+      "sha256": "2a97beb27b963cb8b2623390d583b5ee9a7e9444a3c3ebaf064451d1be3027a0"
+    },
+    {
+      "id": "core",
+      "name": "Core",
+      "version": "1.1.0",
+      "author": "modapp",
+      "description": "Home page and Settings.",
+      "icon": "",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNWI4ZGVmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzM0NmE4Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE1IDMwIDMyIDE2bDE3IDE0Ii8+PHBhdGggZD0iTTIwIDI4djIwaDI0VjI4Ii8+PC9nPjxyZWN0IHg9IjI3IiB5PSIzNSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K",
+      "color": "#5b8def",
+      "minApp": "3.9.0",
+      "permissions": [
+        "settings.read",
+        "settings.write",
+        "fs.ensure_dir",
+        "mods.toggle",
+        "mods.manage"
+      ],
+      "file": "mods/core-1.1.0.zip",
+      "size": 30543,
+      "sha256": "443afe4e1eda058cd59c68bdccf456d2afe90e923fc6e51b4934d665e438ead7"
     },
     {
       "id": "ide",
       "name": "IDE",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": "modapp",
       "description": "A VS Code-style code editor (Monaco, bundled offline) with explorer, search, Git, terminal, and declarative .vsix themes, icon themes, snippets and languages.",
       "icon": "terminal",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzRkMzk5Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGY3NjZlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDIyIDEyIDMybDEwIDEwTTQyIDIybDEwIDEwLTEwIDEwTTM2IDE4bC04IDI4Ii8+PC9nPgo8L3N2Zz4K",
+      "color": "#1fae85",
+      "minApp": "",
       "permissions": [
         "workspace.access",
         "pty.access",
@@ -54,34 +84,40 @@
         "fs.ensure_dir",
         "fs.remove"
       ],
-      "file": "mods/ide-2.0.0.zip",
-      "size": 3105502,
-      "sha256": "f5600d9b96b43b5481c1accd09a93ca0bfe6b7ad5f6885ab3fa0c769cf3f0e15"
+      "file": "mods/ide-2.1.0.zip",
+      "size": 3105928,
+      "sha256": "8538e2f12e87b0f1f527866e163a8cb3cb1207ad9c65657194efd657fb67ccee"
     },
     {
       "id": "modapp-messaging",
       "name": "Messaging",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "author": "modapp",
       "description": "Discord, Telegram, WhatsApp and other web messengers in one tab. Every service keeps its own login and keeps running in the background.",
       "icon": "forum",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNjM2NmYxIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHBhdGggZD0iTTEzIDE5YTYgNiAwIDAgMSA2LTZoMjBhNiA2IDAgMCAxIDYgNnYxMmE2IDYgMCAwIDEtNiA2SDI3bC05IDd2LTdhNiA2IDAgMCAxLTUtNnoiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNNDkgMjdhNiA2IDAgMCAxIDMgNXY5YTYgNiAwIDAgMS01IDZ2NmwtOC02SDMwbDctNmg1YTggOCAwIDAgMCA3LTh6IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii42NSIvPgo8L3N2Zz4K",
+      "color": "#3fa5e8",
+      "minApp": "",
       "permissions": [
         "webview.access",
         "pty.access",
         "fs.read",
         "fs.write"
       ],
-      "file": "mods/modapp-messaging-1.1.1.zip",
-      "size": 18699,
-      "sha256": "e3c7da2588ed50b6a6b203d9fe8138a07881a47cdd1dcdd8c42168f9de2cf050"
+      "file": "mods/modapp-messaging-1.2.0.zip",
+      "size": 19158,
+      "sha256": "3cc946d0dc3e7afd1a2bb04948873331f227207ed8cb865aa34575c2a7c2ca57"
     },
     {
       "id": "music",
       "name": "Music",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "author": "modapp",
-      "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads from Spotify (spotDL), YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
+      "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads (the tools are fetched for you) from Spotify, YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
       "icon": "music_note",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmY2YjhiIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHBhdGggZD0iTTI2IDE3LjUgNDcgMTN2MjcuNWE3IDYgMCAxIDEtNC01LjRWMjNsLTEzIDIuOHYxOS43YTcgNiAwIDEgMS00LTUuNHoiIGZpbGw9IiNmZmYiLz4KPC9zdmc+Cg==",
+      "color": "#c065d8",
+      "minApp": "",
       "permissions": [
         "fs.ensure_dir",
         "fs.read",
@@ -92,21 +128,25 @@
         "webview.access",
         "webview.browser_session",
         "shell.run",
+        "net.fetch",
         "pty.access",
         "dialog.pick",
         "net.fetch"
       ],
-      "file": "mods/music-2.1.0.zip",
-      "size": 88894,
-      "sha256": "82080d037719f6053481ad5222d5a807c84ff30b3c52ab0f373b352bb4786aff"
+      "file": "mods/music-3.0.0.zip",
+      "size": 103173,
+      "sha256": "c3fb086dd3632779375159b3269934ab013e2a88fce29a0adee734ef45648266"
     },
     {
       "id": "notes",
       "name": "Notes",
-      "version": "1.1.0",
+      "version": "1.3.0",
       "author": "modapp",
       "description": "A floating notepad with tabs. Notes autosave and come back next launch.",
       "icon": "sticky_note_2",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmRlMDQ3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZjU5ZTBiIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHBhdGggZD0iTTE4IDEzaDI4YTMgMyAwIDAgMSAzIDN2MjJMMzYgNTFIMThhMyAzIDAgMCAxLTMtM1YxNmEzIDMgMCAwIDEgMy0zeiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik00OSAzOEgzOWEzIDMgMCAwIDAtMyAzdjEweiIgZmlsbD0iI2ZkZTlhOCIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q5OGEwNiIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTIzIDI0aDE4TTIzIDMyaDEyIi8+PC9nPgo8L3N2Zz4K",
+      "color": "#eab308",
+      "minApp": "",
       "permissions": [
         "fs.read",
         "fs.write",
@@ -114,9 +154,9 @@
         "fs.read_dir",
         "fs.remove"
       ],
-      "file": "mods/notes-1.1.0.zip",
-      "size": 5162,
-      "sha256": "15746cd5c822b65dff33c1e061029f280e7bb627b6636a345313d985cdeef1e1"
+      "file": "mods/notes-1.3.0.zip",
+      "size": 6040,
+      "sha256": "bf17aee9c4c5dbe05215c501535f2818586a4d980c186e749368594686e0f20e"
     }
   ]
 }
