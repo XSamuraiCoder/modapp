@@ -314,7 +314,7 @@ button.home-row:hover { background: var(--panel-2); }
   border-radius: 8px;
   padding: 9px 16px;
   background: var(--accent);
-  color: #04070f;
+  color: var(--on-accent, #04070f);
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
@@ -388,7 +388,7 @@ button.home-row:hover { background: var(--panel-2); }
 }
 
 .toggle.on {
-  color: #04070f;
+  color: var(--on-accent, #04070f);
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -520,7 +520,9 @@ body.reduce-motion *::after {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--scrim, rgba(2, 4, 12, 0.6));
+  -webkit-backdrop-filter: blur(var(--blur, 10px));
+  backdrop-filter: blur(var(--blur, 10px));
 }
 
 .update-dialog {
@@ -768,7 +770,7 @@ body.reduce-motion *::after {
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--accent);
-  color: #04070f;
+  color: var(--on-accent, #04070f);
   font-weight: 600;
 }
 .mods-count[hidden] { display: none; }
@@ -946,11 +948,11 @@ body.reduce-motion *::after {
   padding: 14px;
   border-radius: 14px;
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--mod-color) 11%, transparent), transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 55%),
     var(--panel);
 }
 .mod-list .mod-row[hidden] { display: none; }
-.mod-list .mod-row:hover { border-color: color-mix(in srgb, var(--mod-color) 55%, var(--border)); }
+.mod-list .mod-row:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
 
 .mod-list .mod-badge { width: 52px; height: 52px; border-radius: 13px; font-size: 28px; }
 .mod-badge.image { background: none; overflow: hidden; }
@@ -981,3 +983,8 @@ body.reduce-motion *::after {
   outline: none;
 }
 .mods-search:focus-visible { border-color: var(--accent); }
+
+/* The Settings window keeps one size; its sections scroll inside it. */
+.floating-widget > .settings-layout,
+.floating-widget .settings-layout { flex: 1; min-height: 0; margin-bottom: -18px; }
+.settings-layout .settings-content { max-height: none; }

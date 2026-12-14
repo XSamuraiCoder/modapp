@@ -11,7 +11,15 @@
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --radius: 10px;
+  /* Shared by every screen and mod, so they look like one app. */
+  --ok: #4ade80;
+  --on-accent: #04070f;
+  --scrim: rgba(2, 4, 12, 0.55);
+  --blur: 10px;
+  accent-color: var(--accent);
 }
+
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 
 * { box-sizing: border-box; }
 
@@ -262,8 +270,9 @@ pre { padding: 14px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
 .widget-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(2, 4, 12, 0.6);
-  backdrop-filter: blur(4px);
+  background: var(--scrim, rgba(2, 4, 12, 0.6));
+  -webkit-backdrop-filter: blur(var(--blur, 10px));
+  backdrop-filter: blur(var(--blur, 10px));
   z-index: 9998;
   display: flex;
   align-items: center;

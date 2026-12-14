@@ -239,8 +239,6 @@ function safeModPath(modId, src) {
 }
 
 const loadedMods = new Map(); // id -> manifest, for every mod that is currently running
-const modIcons = new Map();   // id -> data: URL of the mod's own image icon
-const rememberIcons = (mods) => { for (const mod of mods) modIcons.set(mod.id, mod.iconUrl || ''); };
 
 function assetUrl(mod, file, bust) {
   const url = mod.assetBase ? `${mod.assetBase}${file}` : `../mods/${mod.id}/${file}`;
@@ -293,7 +291,6 @@ async function loadMods() {
   // [assetBase, modId] pairs. native-api.js uses these to work out which mod a native call came from
   // (by finding the mod's own script URL in the call stack) and sends that id to the backend explicitly.
   window.ModAPI._modBases = modBases(mods);
-  rememberIcons(mods); // before any script runs: tabs are drawn as they are registered
 
   for (const mod of mods) await runModScripts(mod, mod.apis, 'API');
   for (const mod of mods) addModStyles(mod);
@@ -337,7 +334,6 @@ async function applyModChanges({ reload = [] } = {}) {
   }
 
   window.ModAPI._modBases = modBases(desired); // new mods need to be recognised before their code runs
-  rememberIcons(desired);
   const fresh = desired.filter((mod) => !loadedMods.has(mod.id));
   const bust = Date.now();
   for (const mod of fresh) await runModScripts(mod, mod.apis, 'API', bust);
@@ -356,21 +352,6 @@ async function applyModChanges({ reload = [] } = {}) {
   return { loaded: fresh.map((mod) => mod.id), unloaded: drop };
 }
 window.ModAPI.refreshMods = refreshMods;
-
-// The element showing a mod's icon for something that mod registered (tab, topbar button, Home card): its
-// own image (mod.json "iconFile") when it has one, else the symbol passed in. Core's own entries keep
-// their symbols.
-window.ModAPI.modIcon = (source, symbol, { size = '18px' } = {}) => {
-  const url = source !== 'core' && modIcons.get(source);
-  if (!url) return window.Icon(symbol, { size });
-  const image = document.createElement('img');
-  image.className = 'mod-icon';
-  image.src = url;
-  image.alt = '';
-  image.draggable = false;
-  image.style.width = image.style.height = size;
-  return image;
-};
 
 function loadScript(src, modId) {
   return new Promise((resolve, reject) => {

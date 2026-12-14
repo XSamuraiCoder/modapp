@@ -51,6 +51,21 @@
   const plainTitle = (title) => String(title || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\s-\s.*(remaster|version|mono|stereo|feat\.?).*$/i, ' ').trim() || String(title || '');
   const share = (wanted, have) => (wanted.length ? wanted.filter((w) => have.has(w)).length / wanted.length : 0);
 
+  // A word starting with "-" means "leave this out" to a search, so an artist like "-Prey" found nothing.
+  const searchText = (text) => String(text || '').replace(/(^|\s)-+/g, '$1').replace(/\s+/g, ' ').trim();
+
+  // Where to look for a song, most precise first: YouTube Music's songs, the same with less in the query,
+  // then ordinary YouTube, which has the uploads (slowed, sped up, fan edits) Music doesn't list.
+  function searchUrls(track) {
+    const first = String(track.artists || '').split(/,|&|;/)[0];
+    const music = (query) => `https://music.youtube.com/search?q=${encodeURIComponent(searchText(query))}#songs`;
+    return [...new Set([
+      music(`${track.artists} ${track.title}`),
+      music(`${track.title} ${first}`),
+      `ytsearch5:${searchText(`${first} ${track.title}`)}`,
+    ])];
+  }
+
   // candidate: { title, artist, uploader, duration (s) }, position: 0 for the top result.
   function scoreMatch(track, candidate, position = 0) {
     const inTitle = new Set(words(candidate.title));
@@ -63,7 +78,9 @@
     const variants = VARIANTS.filter((v) => inTitle.has(v) && !wantedWords.has(v)).length;
     const score = 2 * title + 1.5 * artist + 1.5 * length - 1.5 * variants - 0.05 * position;
     // Nothing in common and the wrong length: not this song at all.
-    const usable = title > 0 || (off !== null && off <= 15);
+    // Asked for a slowed or remixed version: the plain song is the wrong one.
+    const missing = VARIANTS.filter((v) => v !== 'edit' && wantedWords.has(v) && !inTitle.has(v)).length;
+    const usable = !missing && (title >= 0.5 || (title > 0 && artist > 0) || (off !== null && off <= 3 && artist > 0));
     return { score, usable, sure: title === 1 && artist === 1 && length === 1 && !variants };
   }
 
@@ -77,7 +94,7 @@
     return best;
   }
 
-  const api = { EMBED_LIMIT, parseEmbed, readPublicSpotify, scoreMatch, pickMatch };
+  const api = { EMBED_LIMIT, parseEmbed, readPublicSpotify, searchUrls, scoreMatch, pickMatch };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.ModAPI.musicMod = Object.assign(window.ModAPI.musicMod || {}, { scrape: api });
 })();

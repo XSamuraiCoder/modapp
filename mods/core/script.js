@@ -167,7 +167,7 @@ function createHomeCard(entry) {
 
   const head = document.createElement('header');
   head.className = 'home-card-head';
-  const icon = ModAPI.modIcon(entry.source, entry.icon, { size: '20px' });
+  const icon = Icon(entry.icon, { size: '18px' });
   icon.style.color = colorForId(entry.source || entry.id);
   const title = document.createElement('h2');
   title.textContent = entry.title;
@@ -1082,8 +1082,9 @@ ModAPI.registerWidget({
   label: 'Settings',
   icon: 'settings',
   center: true,
-  width: '680px',
-  height: '600px',
+  overlay: true,
+  width: 'min(820px, 94vw)',
+  height: 'min(640px, 88vh)',
 
   mount(container) {
     container.classList.add('settings-layout');
@@ -1107,11 +1108,6 @@ ModAPI.registerWidget({
       })),
     ];
 
-    // What the modal opens at (also set in the registerWidget call below) --
-    // a section with no width/height of its own resets back to this.
-    const DEFAULT_WIDTH = '680px';
-    const DEFAULT_HEIGHT = '600px';
-    const panel = container.closest('.floating-widget');
 
     for (const entry of entries) {
       const item = document.createElement('button');
@@ -1137,13 +1133,6 @@ ModAPI.registerWidget({
       sidebar
         .querySelectorAll('.settings-nav-item')
         .forEach((el) => el.classList.toggle('active', el.dataset.section === id));
-
-      if (panel) {
-        panel.style.width = entry.width || DEFAULT_WIDTH;
-        panel.style.height = entry.height || DEFAULT_HEIGHT;
-      }
-      // Sections that want more room than the default scroll area (400px) say so with contentHeight.
-      content.style.maxHeight = entry.contentHeight || '';
 
       // A fresh pane per selection: sections render asynchronously, so a slow
       // one (General) must not paint over the section picked after it.

@@ -1599,16 +1599,17 @@ const downloads = {
           },
         });
       };
-      const searchUrl = `https://music.youtube.com/search?q=${encodeURIComponent(query)}#songs`;
-      // A typed search takes the top result. A known song is compared with what the search finds: first the
-      // top result alone, and only if that isn't clearly right, the next few too.
-      let url = track.search ? searchUrl : null;
+      // A typed search takes the top result. A known song is compared with what the searches find: the top
+      // result alone first, and only if that isn't clearly right, more results and then other searches.
+      let url = track.search ? `https://music.youtube.com/search?q=${encodeURIComponent(query)}#songs` : null;
       if (!track.search) {
+        const scraper = window.ModAPI.musicMod.scrape;
         const candidates = [];
         let match = null;
-        for (const items of ['1', '2:5']) {
+        const attempts = scraper.searchUrls(track).flatMap((u, i) => (i ? [[u, '1:5']] : [[u, '1'], [u, '2:5']]));
+        for (const [search, items] of attempts) {
           try { await api.fs.removeFile(YTDLP_PROBE); } catch { /* not there */ }
-          await ytdlp([confArg(searchUrl), '--playlist-items', items, '--simulate',
+          await ytdlp([confArg(search), '--playlist-items', items, '--simulate',
             '--print-to-file', confArg('%(.{webpage_url,title,artist,uploader,duration})j'), confArg(YTDLP_PROBE)]);
           if (job.controller.cancelled || job.notes.has('no-ytdlp')) break;
           let text = '';
@@ -1616,8 +1617,9 @@ const downloads = {
           for (const line of String(text).split('\n')) {
             try { candidates.push(JSON.parse(line)); } catch { /* blank */ }
           }
-          match = window.ModAPI.musicMod.scrape.pickMatch(track, candidates);
-          if (match?.sure) break;
+          match = scraper.pickMatch(track, candidates);
+          // Good enough to stop widening the search: the right title by the right artist.
+          if (match && (match.sure || (match.score >= 3 && items !== '1'))) break;
         }
         url = match?.candidate.webpage_url || null;
       }

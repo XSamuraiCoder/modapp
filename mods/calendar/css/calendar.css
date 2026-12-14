@@ -16,7 +16,7 @@
 .calx-modal-overlay {
   --calx-accent: var(--accent, #5a8cff);
   --calx-accent-soft: color-mix(in srgb, var(--calx-accent) 14%, transparent);
-  --calx-red: #e5484d;
+  --calx-red: var(--danger, #e5484d);
   --calx-border: var(--border, rgba(127, 127, 127, 0.22));
   --calx-hair: rgba(127, 127, 127, 0.14);
   --calx-hover: rgba(127, 127, 127, 0.1);
@@ -967,7 +967,9 @@
 .calx-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--scrim, rgba(2, 4, 12, 0.6));
+  -webkit-backdrop-filter: blur(var(--blur, 10px));
+  backdrop-filter: blur(var(--blur, 10px));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1344,4 +1346,9 @@ button.calx-settings-remove {
 button.calx-settings-remove:hover {
   color: var(--danger, #e5484d);
   border-color: var(--danger, #e5484d);
+}
+/* The month's name stays readable in a narrow window: the view switcher moves under it. */
+@media (max-width: 900px) {
+  .calx-header { flex-wrap: wrap; row-gap: 8px; }
+  .calx-view-label { min-width: 160px; font-size: 16px; }
 }

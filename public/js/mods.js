@@ -4,7 +4,7 @@ window.MOD_MANIFESTS = [
     "iconFile": "icon.svg",
     "color": "#5b8def",
     "name": "Core",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "minApp": "3.9.0",
     "author": "modapp",
     "description": "Home page and Settings.",
@@ -35,7 +35,7 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Browser",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "icon": "language",
     "iconFile": "icon.svg",
     "color": "#3b9df0",
@@ -66,7 +66,7 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Calendar",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "icon": "calendar_month",
     "iconFile": "icon.svg",
     "color": "#f26a43",
@@ -91,7 +91,7 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "IDE",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "icon": "terminal",
     "iconFile": "icon.svg",
     "color": "#1fae85",
@@ -123,7 +123,7 @@ window.MOD_MANIFESTS = [
   {
     "id": "modapp-messaging",
     "name": "Messaging",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "icon": "forum",
     "iconFile": "icon.svg",
     "color": "#3fa5e8",
@@ -154,7 +154,7 @@ window.MOD_MANIFESTS = [
   },
   {
     "name": "Music",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "icon": "music_note",
     "iconFile": "icon.svg",
     "color": "#c065d8",

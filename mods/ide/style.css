@@ -131,7 +131,9 @@
 .ide-scm-file .ide-link { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ide-git-modified { color:var(--ide-copper); }.ide-git-added,.ide-git-untracked { color:var(--ide-accent); }.ide-git-deleted { color:var(--ide-error); }
 .ide-extension-view { padding:6px 8px; }.ide-extension-card { flex-wrap:wrap; width:100%; text-align:left; background:transparent; color:var(--ide-fg); }.ide-extension-card:hover { background:var(--ide-hover); }.ide-extension-card strong { flex:1; }
-.ide-dialog-backdrop { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; background:#0008; }
+.ide-dialog-backdrop { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; background: var(--scrim, rgba(2, 4, 12, 0.6));
+  -webkit-backdrop-filter: blur(var(--blur, 10px));
+  backdrop-filter: blur(var(--blur, 10px)); }
 .ide-dialog { width:min(440px,calc(100vw - 32px)); padding:18px; border:1px solid var(--ide-border); border-radius:6px; background:var(--ide-widget); box-shadow:0 12px 36px var(--ide-shadow); }
 .ide-dialog-head,.ide-dialog-buttons { display:flex; justify-content:space-between; gap:8px; margin-top:14px; }
 .ide-dialog-message,.ide-dialog-title { margin:8px 0; }

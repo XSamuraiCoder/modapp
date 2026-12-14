@@ -75,8 +75,8 @@ function mountStreamingView(container) {
     body.innerHTML = `
       <div class="streaming-input-row">
         <input type="text" class="streaming-input" placeholder="${escapeHtml(svc.placeholder)}">
-        <button class="streaming-load-btn" style="background:${svc.color}">
-          <span class="material-symbols-outlined" style="font-size:16px;color:#fff;">arrow_forward</span>Go
+        <button class="streaming-load-btn" style="background:var(--accent);color:var(--on-accent, #04070f)">
+          <span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span>Go
         </button>
       </div>
       <div class="streaming-embed-area"></div>
@@ -97,10 +97,10 @@ function mountStreamingView(container) {
     pillsRow.querySelectorAll('.streaming-pill').forEach((btn) => {
       const active = btn.dataset.svc === serviceId;
       btn.classList.toggle('active', active);
-      btn.style.background = active ? svc.color : '';
-      btn.style.borderColor = active ? svc.color : '';
+      btn.style.background = active ? 'var(--accent)' : '';
+      btn.style.borderColor = active ? 'var(--accent)' : '';
       const icon = btn.querySelector('.material-symbols-outlined');
-      if (icon) icon.style.color = active ? '#fff' : svc.color;
+      if (icon) icon.style.color = active ? 'var(--on-accent, #04070f)' : 'var(--muted)';
     });
 
     destroyWebview();
@@ -160,7 +160,7 @@ function mountStreamingView(container) {
     const btn = document.createElement('button');
     btn.className = 'streaming-pill';
     btn.dataset.svc = svc.id;
-    btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:16px;color:${svc.color}">${svc.icon}</span>${escapeHtml(svc.label)}`;
+    btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:16px;color:var(--muted)">${svc.icon}</span>${escapeHtml(svc.label)}`;
     btn.addEventListener('click', () => { if (svc.id !== activeService) loadService(svc.id); });
     pillsRow.appendChild(btn);
   });

@@ -27,7 +27,7 @@
   width: 30px;
   height: 30px;
   border-radius: 10px;
-  background: #5b6ee1;
+  background: var(--accent);
   color: #fff;
   font-size: 20px;
   font-weight: 700;
@@ -41,7 +41,7 @@
   padding: 0 14px;
   border: 0;
   border-radius: 8px;
-  background: #5b6ee1;
+  background: var(--accent);
   color: #fff;
   font: inherit;
   font-weight: 600;
@@ -85,7 +85,7 @@
   font: inherit;
 }
 .irc-add-input { flex: 1; width: 0; padding: 8px; }
-.irc-add-input:focus, .irc-send-input:focus, .irc-field:focus { border-color: #5b6ee1; }
+.irc-add-input:focus, .irc-send-input:focus, .irc-field:focus { border-color: var(--accent); }
 .irc-add-button { width: 34px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font-size: 19px; cursor: pointer; }
 .irc-conversation { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .irc-conv-head { display: flex; align-items: center; justify-content: space-between; flex: 0 0 48px; padding: 0 18px; border-bottom: 1px solid var(--border); }
@@ -113,7 +113,9 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(0, 0, 0, .42);
+  background: var(--scrim, rgba(2, 4, 12, 0.6));
+  -webkit-backdrop-filter: blur(var(--blur, 10px));
+  backdrop-filter: blur(var(--blur, 10px));
 }
 .irc-connect-overlay[hidden] { display: none; }
 .irc-connect-dialog { display: flex; flex-direction: column; gap: 12px; width: min(380px, 100%); padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); box-shadow: 0 22px 64px rgba(0, 0, 0, .35); }
@@ -124,7 +126,7 @@
 .irc-error { min-height: 1em; color: #f17676; font-size: 12px; }
 .irc-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .irc-cancel { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
-.irc-primary { background: #5b6ee1; }
+.irc-primary { background: var(--accent); }
 
 @media (max-width: 620px) {
   .irc-side { flex-basis: 150px; }

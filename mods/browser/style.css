@@ -374,7 +374,7 @@
   cursor: pointer;
 }
 .br-nt-btn:hover { background: var(--panel-2); }
-.br-nt-primary { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+.br-nt-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #04070f); font-weight: 600; }
 .br-nt-primary:hover { background: var(--accent); filter: brightness(1.08); }
 
 /* recent */
@@ -566,7 +566,7 @@
 .br-pill .br-icon { font-size: 16px; }
 .br-pill:hover:not(:disabled) { background: var(--panel-2); }
 .br-pill:disabled { opacity: 0.45; cursor: default; }
-.br-pill-primary { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+.br-pill-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #04070f); font-weight: 600; }
 .br-pill-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
 
 /* site info */

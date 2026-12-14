@@ -38,8 +38,7 @@ function createDownloadTab(downloadView, host) {
               </label>
             </div>
             <div class="mx-sources">
-              ${[['Spotify', '#1ed760'], ['YouTube', '#ff4d4d'], ['SoundCloud', '#ff8a3d'], ['Bandcamp', '#4cc3d9'], ['Deezer', '#b56bff'], ['Apple Music', '#ff5c7c']]
-    .map(([name, color]) => `<span style="--source:${color}">${name}</span>`).join('')}
+              ${['Spotify', 'YouTube', 'SoundCloud', 'Bandcamp', 'Deezer', 'Apple Music'].map((name) => `<span>${name}</span>`).join('')}
             </div>
           </div>
         </section>

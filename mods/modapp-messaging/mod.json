@@ -1,7 +1,7 @@
 {
   "id": "modapp-messaging",
   "name": "Messaging",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "icon": "forum",
   "iconFile": "icon.svg",
   "color": "#3fa5e8",

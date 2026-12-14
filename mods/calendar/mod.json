@@ -1,6 +1,6 @@
 {
   "name": "Calendar",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "icon": "calendar_month",
   "iconFile": "icon.svg",
   "color": "#f26a43",
