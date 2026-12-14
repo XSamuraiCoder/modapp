@@ -1,6 +1,6 @@
 # modapp
 
-**v3.9.1** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
+**v3.9.2** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
 
 A lightweight desktop app where the bare engine is genuinely bare — a topbar
 and blank space, nothing else — and everything visible comes from mods. The
@@ -51,8 +51,9 @@ In `mod.json`:
 "color": "#c065d8",
 ```
 
-`icon` is a Material Symbols name. `iconFile` is an image inside the mod (SVG, PNG, WebP or JPEG, up to
-64 KB), shown instead of the symbol in Settings → Mods and Get mods. Tabs, topbar buttons and Home cards
+`icon` is a Material Symbols name. For your own picture, put `icon.png` in the mod's folder, or name another
+image with `iconFile` (SVG, PNG, WebP or JPEG). Up to 256 KB once installed; keep it under 64 KB to have it
+show in Get mods too. It is shown instead of the symbol in Settings → Mods and Get mods. Tabs, topbar buttons and Home cards
 use the symbol the mod registers.
 `color` tints its card in the Mods tab. Keep `icon` even with an `iconFile`: older app versions show it.
 

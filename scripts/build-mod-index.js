@@ -44,11 +44,16 @@ function addFolder(zip, dir, prefix = '') {
 // An image icon travels inside index.json, so the app can show it before the mod is installed. "icon"
 // stays a symbol name, which older versions of the app fall back to.
 const ICON_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
-function iconData(dir, icon) {
-  const type = typeof icon === 'string' && ICON_TYPES[path.extname(icon).toLowerCase()];
+function iconData(dir, iconFile) {
+  const icon = typeof iconFile === 'string' && iconFile ? iconFile : 'icon.png';
+  const type = ICON_TYPES[path.extname(icon).toLowerCase()];
   if (!type) return '';
   const file = path.resolve(dir, icon);
-  if (!file.startsWith(dir + path.sep) || !fs.existsSync(file) || fs.statSync(file).size > 64 * 1024) return '';
+  if (!file.startsWith(dir + path.sep) || !fs.existsSync(file)) return '';
+  if (fs.statSync(file).size > 64 * 1024) {
+    console.warn(`  ${path.basename(dir)}: ${icon} is over 64 KB, so Get mods shows its symbol instead`);
+    return '';
+  }
   return `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
 }
 

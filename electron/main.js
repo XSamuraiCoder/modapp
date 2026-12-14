@@ -290,19 +290,22 @@ function devStamps(modDir) {
   return { stamp: code.sort().join('|'), styleStamp: styles.sort().join('|') };
 }
 
-// mod.json "icon" is a Material Symbols name; "iconFile" is an image inside the mod, shown instead of it, and
+// mod.json "icon" is a Material Symbols name; an image inside the mod ("iconFile", or simply a file called
+// icon.png) is shown instead of it, and
 // "color" tints the mod's tile. (A separate key, so older app versions still show the symbol.)
 // Images are handed to the UI as data: URLs, where an SVG can't run scripts or load anything.
 const ICON_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
-const MAX_ICON_BYTES = 64 * 1024;
+const MAX_ICON_BYTES = 256 * 1024;
+const MAX_INDEX_ICON_BYTES = 64 * 1024; // all of these travel in one index.json
 const ICON_DATA_URL = /^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
 
 function modLook(modDir, manifest) {
   const look = { iconUrl: '', color: /^#[0-9a-f]{6}$/i.test(manifest.color || '') ? manifest.color : '' };
-  const type = typeof manifest.iconFile === 'string' && ICON_TYPES[path.extname(manifest.iconFile).toLowerCase()];
+  const name = typeof manifest.iconFile === 'string' && manifest.iconFile ? manifest.iconFile : 'icon.png';
+  const type = ICON_TYPES[path.extname(name).toLowerCase()];
   if (!type) return look;
   try {
-    const file = fs.realpathSync(path.join(modDir, manifest.iconFile));
+    const file = fs.realpathSync(path.join(modDir, name));
     if (file.startsWith(fs.realpathSync(modDir) + path.sep) && fs.statSync(file).size <= MAX_ICON_BYTES) {
       look.iconUrl = `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
     }
@@ -685,7 +688,7 @@ function cleanIndexEntry(raw, base) {
     author: text(raw.author, 80),
     description: text(raw.description, 500),
     icon: /^[a-z0-9_]{1,40}$/.test(raw.icon || '') ? raw.icon : '',
-    iconUrl: ICON_DATA_URL.test(raw.iconData || '') && raw.iconData.length <= MAX_ICON_BYTES * 1.4 ? raw.iconData : '',
+    iconUrl: ICON_DATA_URL.test(raw.iconData || '') && raw.iconData.length <= MAX_INDEX_ICON_BYTES * 1.4 ? raw.iconData : '',
     color: /^#[0-9a-f]{6}$/i.test(raw.color || '') ? raw.color : '',
     minApp: /^\d+\.\d+\.\d+$/.test(raw.minApp || '') ? raw.minApp : '',
     permissions: Array.isArray(raw.permissions) ? raw.permissions.filter((p) => typeof p === 'string').slice(0, 60) : [],
