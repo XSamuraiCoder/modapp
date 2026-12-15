@@ -78,6 +78,18 @@ the main process checks that mod's manifest before doing anything.
 The preload bridge also exposes ``electronAPI.openExternal(url)`` (http, https, mailto) and
 ``electronAPI.onUpdateProgress(callback)``, which returns an unsubscribe function.
 
+App icon
+--------
+
+With ``app.icon`` (modapp 3.9.4 and newer), a mod can change the icon in the top bar, window, dock and Linux app
+menu. It lasts while that mod is installed and on. Windows shortcuts keep their own icon.
+
+::
+
+   await ModAPI.native.appIcon?.set(canvas.toDataURL('image/png')); // square, 64 to 1024 px
+   await ModAPI.native.appIcon?.reset();
+   const { custom, dataUrl } = await ModAPI.native.appIcon?.get();
+
 Folders the user picks
 ----------------------
 

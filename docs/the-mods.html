@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The mods &mdash; modapp 3.9.2 documentation</title>
+  <title>The mods &mdash; modapp 3.9.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Material+Symbols+Outlined&display=swap" />
@@ -17,7 +17,7 @@
     <link rel="shortcut icon" href="_static/icon.svg"/>
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=76da5595"></script>
+      <script src="_static/documentation_options.js?v=192b4141"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -62,6 +62,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="writing-mods.html">Writing a mod</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="writing-mods.html#icons">Icons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#requirements-and-dependencies">Requirements and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="writing-mods.html#theme">Theme</a></li>
 </ul>
 </li>
@@ -70,6 +71,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="native-apis.html">Native APIs and permissions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="native-apis.html#app-icon">App icon</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-apis.html#folders-the-user-picks">Folders the user picks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-apis.html#separate-web-sessions">Separate web sessions</a></li>
 </ul>
@@ -90,6 +92,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="security.html">Security and trust</a></li>
 <li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-14">3.9.4 (Dec 14)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-13">3.9.2 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">3.9.0 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-29">3.7.1 (Nov 29)</a></li>
@@ -156,20 +159,24 @@
 <tr class="row-odd"><td><p>Browser</p></td>
 <td><p>Tabbed browser with bookmarks, downloads, find in page, zoom and site permissions.</p></td>
 </tr>
-<tr class="row-even"><td><p>Music</p></td>
+<tr class="row-even"><td><p>Files</p></td>
+<td><p>File manager for your folders, OneDrive and Google Drive, with search, previews and offline
+backup.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Music</p></td>
 <td><p>Library, playlists and system media controls. Downloads from Spotify, YouTube, SoundCloud,
 Bandcamp, Deezer, Apple Music and more; the download tools are fetched on first use.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Messaging</p></td>
+<tr class="row-even"><td><p>Messaging</p></td>
 <td><p>Discord, Telegram, WhatsApp and other web messengers in one tab.</p></td>
 </tr>
-<tr class="row-even"><td><p>IDE</p></td>
+<tr class="row-odd"><td><p>IDE</p></td>
 <td><p>VS Code-style editor with explorer, search, Git, terminals and <code class="docutils literal notranslate"><span class="pre">.vsix</span></code> themes.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Calendar</p></td>
+<tr class="row-even"><td><p>Calendar</p></td>
 <td><p>Month, week, day and agenda views, ICS subscriptions and notifications.</p></td>
 </tr>
-<tr class="row-even"><td><p>Notes</p></td>
+<tr class="row-odd"><td><p>Notes</p></td>
 <td><p>Floating tabbed notepad that autosaves.</p></td>
 </tr>
 </tbody>

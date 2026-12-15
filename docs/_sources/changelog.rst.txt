@@ -1,6 +1,13 @@
 Changelog
 =========
 
+3.9.4 (Dec 14)
+--------------
+
+Mods can change the app icon, and a new icon ships with the app. ``mod.json`` gains ``requires`` and
+``dependencies``. Updating a mod no longer asks to replace it unless it wants new permissions, and Core is
+updated last.
+
 3.9.2 (Dec 13)
 --------------
 

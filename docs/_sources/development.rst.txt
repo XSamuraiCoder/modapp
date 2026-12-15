@@ -21,7 +21,7 @@ copied there on every launch, so edits to Core are reset on the next start. Ever
 index and is left alone. All platforms use ``electron/icon.png`` (square PNG, at least 512×512) and
 electron-builder converts it.
 
-Running from source, **Ctrl+R** or **F5** reloads only the mods that changed, and **Ctrl+Shift+R** reloads
+Running from source, or with **Settings → Developer → Auto-refresh mods** on, **Ctrl+R** or **F5** reloads only the mods that changed, and **Ctrl+Shift+R** reloads
 everything.
 
 Project layout

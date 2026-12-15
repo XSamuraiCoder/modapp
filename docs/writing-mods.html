@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Writing a mod &mdash; modapp 3.9.2 documentation</title>
+  <title>Writing a mod &mdash; modapp 3.9.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Material+Symbols+Outlined&display=swap" />
@@ -17,7 +17,7 @@
     <link rel="shortcut icon" href="_static/icon.svg"/>
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=76da5595"></script>
+      <script src="_static/documentation_options.js?v=192b4141"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -62,6 +62,7 @@
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Writing a mod</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#icons">Icons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#requirements-and-dependencies">Requirements and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#theme">Theme</a></li>
 </ul>
 </li>
@@ -70,6 +71,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="native-apis.html">Native APIs and permissions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="native-apis.html#app-icon">App icon</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-apis.html#folders-the-user-picks">Folders the user picks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-apis.html#separate-web-sessions">Separate web sessions</a></li>
 </ul>
@@ -90,6 +92,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="security.html">Security and trust</a></li>
 <li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-14">3.9.4 (Dec 14)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-13">3.9.2 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">3.9.0 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-29">3.7.1 (Nov 29)</a></li>
@@ -195,7 +198,23 @@ entirely. Wrap each script in an <code class="docutils literal notranslate"><spa
 <p><code class="docutils literal notranslate"><span class="pre">icon</span></code> is a Material Symbols name, used for tabs, buttons and Home cards. For your own picture in <strong>Settings,
 Mods</strong> and <strong>Get mods</strong>, put <code class="docutils literal notranslate"><span class="pre">icon.png</span></code> in the mod’s folder or name another image with <code class="docutils literal notranslate"><span class="pre">iconFile</span></code> (SVG, PNG,
 WebP or JPEG). It may be up to 256 KB once installed; keep it under 64 KB to have it show in Get mods.
-<code class="docutils literal notranslate"><span class="pre">color</span></code> tints the mod’s card. <code class="docutils literal notranslate"><span class="pre">&quot;minApp&quot;:</span> <span class="pre">&quot;3.9.0&quot;</span></code> stops older apps from installing a mod they can’t run.</p>
+<code class="docutils literal notranslate"><span class="pre">color</span></code> tints the mod’s card.</p>
+</section>
+<section id="requirements-and-dependencies">
+<h2>Requirements and dependencies<a class="headerlink" href="#requirements-and-dependencies" title="Link to this heading"></a></h2>
+<div class="highlight-javascript notranslate"><div class="highlight"><pre><span></span><span class="s2">"requires"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"engine"</span><span class="o">:</span><span class="w"> </span><span class="s2">"3.9.4"</span><span class="w"> </span><span class="p">},</span>
+<span class="s2">"dependencies"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"core"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.2.1"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"shared"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"version"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span><span class="w"> </span><span class="s2">"url"</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://github.com/me/shared"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">requires.engine</span></code> is the oldest modapp the mod works with. The older <code class="docutils literal notranslate"><span class="pre">&quot;minApp&quot;:</span> <span class="pre">&quot;3.9.0&quot;</span></code> still works, and is
+what apps before 3.9.4 read; the mod index sends it for you.</p>
+<p><code class="docutils literal notranslate"><span class="pre">dependencies</span></code> lists other mods, each with the oldest version that will do. Installing a mod installs or
+updates them first: from the mod index when it has a new enough version, otherwise from <code class="docutils literal notranslate"><span class="pre">url</span></code> (a GitHub
+repository or a <code class="docutils literal notranslate"><span class="pre">.zip</span></code>, https only), which always asks you to confirm. A mod whose needs aren’t met stays off,
+Settings shows why, and so do the mods that depend on it. Dependencies load before the mods that need them.</p>
 </section>
 <section id="theme">
 <h2>Theme<a class="headerlink" href="#theme" title="Link to this heading"></a></h2>

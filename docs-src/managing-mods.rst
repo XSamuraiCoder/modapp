@@ -26,8 +26,11 @@ with only Core, shows the same list on the home page; mods installed there load 
   the load order. New mods go to the end.
 - The id is the folder name (the zip's file name for a flat zip, the repository name for GitHub). ``core`` is
   reserved.
-- Every install shows a native confirmation with the name, author, source and requested permissions.
-  Installing over an existing id replaces it and keeps its saved data.
+- Installs show a native confirmation with the name, author, source and requested permissions. Installing over
+  an existing id replaces it and keeps its saved data.
+- **Update** and **Update all** don't ask again, unless the new version wants more permissions. Core is updated
+  last, because updating it reloads the window.
+- A mod's :doc:`dependencies <writing-mods>` are installed with it.
 - Zips are unpacked to a temporary folder first. Entries that escape the folder are rejected, symlinks are
   skipped, and mods over 256 MB or 5,000 files are refused.
 - Deleting removes the mod's folder and keeps its data. Install it again from Get mods whenever you like.

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Native APIs and permissions &mdash; modapp 3.9.2 documentation</title>
+  <title>Native APIs and permissions &mdash; modapp 3.9.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Material+Symbols+Outlined&display=swap" />
@@ -17,7 +17,7 @@
     <link rel="shortcut icon" href="_static/icon.svg"/>
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=76da5595"></script>
+      <script src="_static/documentation_options.js?v=192b4141"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -62,6 +62,7 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="writing-mods.html">Writing a mod</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="writing-mods.html#icons">Icons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#requirements-and-dependencies">Requirements and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="writing-mods.html#theme">Theme</a></li>
 </ul>
 </li>
@@ -70,6 +71,7 @@
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Native APIs and permissions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#app-icon">App icon</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#folders-the-user-picks">Folders the user picks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#separate-web-sessions">Separate web sessions</a></li>
 </ul>
@@ -90,6 +92,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="security.html">Security and trust</a></li>
 <li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-14">3.9.4 (Dec 14)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-13">3.9.2 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">3.9.0 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-29">3.7.1 (Nov 29)</a></li>
@@ -256,6 +259,16 @@ the Browser.</p></td>
 </div>
 <p>The preload bridge also exposes <code class="docutils literal notranslate"><span class="pre">electronAPI.openExternal(url)</span></code> (http, https, mailto) and
 <code class="docutils literal notranslate"><span class="pre">electronAPI.onUpdateProgress(callback)</span></code>, which returns an unsubscribe function.</p>
+<section id="app-icon">
+<h2>App icon<a class="headerlink" href="#app-icon" title="Link to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">app.icon</span></code> (modapp 3.9.4 and newer), a mod can change the icon in the top bar, window, dock and Linux app
+menu. It lasts while that mod is installed and on. Windows shortcuts keep their own icon.</p>
+<div class="highlight-javascript notranslate"><div class="highlight"><pre><span></span><span class="k">await</span><span class="w"> </span><span class="nx">ModAPI</span><span class="p">.</span><span class="kr">native</span><span class="p">.</span><span class="nx">appIcon</span><span class="o">?</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">canvas</span><span class="p">.</span><span class="nx">toDataURL</span><span class="p">(</span><span class="s1">'image/png'</span><span class="p">));</span><span class="w"> </span><span class="c1">// square, 64 to 1024 px</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ModAPI</span><span class="p">.</span><span class="kr">native</span><span class="p">.</span><span class="nx">appIcon</span><span class="o">?</span><span class="p">.</span><span class="nx">reset</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">custom</span><span class="p">,</span><span class="w"> </span><span class="nx">dataUrl</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">ModAPI</span><span class="p">.</span><span class="kr">native</span><span class="p">.</span><span class="nx">appIcon</span><span class="o">?</span><span class="p">.</span><span class="nx">get</span><span class="p">();</span>
+</pre></div>
+</div>
+</section>
 <section id="folders-the-user-picks">
 <h2>Folders the user picks<a class="headerlink" href="#folders-the-user-picks" title="Link to this heading"></a></h2>
 <p>With <code class="docutils literal notranslate"><span class="pre">workspace.access</span></code>, <code class="docutils literal notranslate"><span class="pre">ModAPI.native.workspace</span></code> lets the user pick folders and the mod work inside them:

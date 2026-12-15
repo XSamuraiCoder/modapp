@@ -9,6 +9,8 @@ Mod        What it does
 =========  ==========================================================================================
 Core       Home page with widgets, Settings (themes, mods, updates), markdown. Always on.
 Browser    Tabbed browser with bookmarks, downloads, find in page, zoom and site permissions.
+Files      File manager for your folders, OneDrive and Google Drive, with search, previews and offline
+           backup.
 Music      Library, playlists and system media controls. Downloads from Spotify, YouTube, SoundCloud,
            Bandcamp, Deezer, Apple Music and more; the download tools are fetched on first use.
 Messaging  Discord, Telegram, WhatsApp and other web messengers in one tab.

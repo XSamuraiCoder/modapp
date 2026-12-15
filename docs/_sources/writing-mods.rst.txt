@@ -53,7 +53,26 @@ Icons
 ``icon`` is a Material Symbols name, used for tabs, buttons and Home cards. For your own picture in **Settings,
 Mods** and **Get mods**, put ``icon.png`` in the mod's folder or name another image with ``iconFile`` (SVG, PNG,
 WebP or JPEG). It may be up to 256 KB once installed; keep it under 64 KB to have it show in Get mods.
-``color`` tints the mod's card. ``"minApp": "3.9.0"`` stops older apps from installing a mod they can't run.
+``color`` tints the mod's card.
+
+Requirements and dependencies
+-----------------------------
+
+::
+
+   "requires": { "engine": "3.9.4" },
+   "dependencies": {
+     "core": "1.2.1",
+     "shared": { "version": "1.0.0", "url": "https://github.com/me/shared" }
+   }
+
+``requires.engine`` is the oldest modapp the mod works with. The older ``"minApp": "3.9.0"`` still works, and is
+what apps before 3.9.4 read; the mod index sends it for you.
+
+``dependencies`` lists other mods, each with the oldest version that will do. Installing a mod installs or
+updates them first: from the mod index when it has a new enough version, otherwise from ``url`` (a GitHub
+repository or a ``.zip``, https only), which always asks you to confirm. A mod whose needs aren't met stays off,
+Settings shows why, and so do the mods that depend on it. Dependencies load before the mods that need them.
 
 Theme
 -----

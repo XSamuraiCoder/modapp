@@ -1,7 +1,7 @@
 project = 'modapp'
 author = 'XSamuraiCoder'
 copyright = '2026, XSamuraiCoder'
-release = version = '3.9.2'
+release = version = '3.9.4'
 html_theme = 'sphinx_rtd_theme'
 extensions = ['sphinx_rtd_theme']
 html_show_sourcelink = True

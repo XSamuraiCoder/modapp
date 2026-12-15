@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Changelog &mdash; modapp 3.9.2 documentation</title>
+  <title>Changelog &mdash; modapp 3.9.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Material+Symbols+Outlined&display=swap" />
@@ -17,7 +17,7 @@
     <link rel="shortcut icon" href="_static/icon.svg"/>
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=76da5595"></script>
+      <script src="_static/documentation_options.js?v=192b4141"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -61,6 +61,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="writing-mods.html">Writing a mod</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="writing-mods.html#icons">Icons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#requirements-and-dependencies">Requirements and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="writing-mods.html#theme">Theme</a></li>
 </ul>
 </li>
@@ -69,6 +70,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="native-apis.html">Native APIs and permissions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="native-apis.html#app-icon">App icon</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-apis.html#folders-the-user-picks">Folders the user picks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-apis.html#separate-web-sessions">Separate web sessions</a></li>
 </ul>
@@ -89,6 +91,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="security.html">Security and trust</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#dec-14">3.9.4 (Dec 14)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#dec-13">3.9.2 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id1">3.9.0 (Dec 13)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#nov-29">3.7.1 (Nov 29)</a></li>
@@ -140,6 +143,12 @@
              
   <section id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading"></a></h1>
+<section id="dec-14">
+<h2>3.9.4 (Dec 14)<a class="headerlink" href="#dec-14" title="Link to this heading"></a></h2>
+<p>Mods can change the app icon, and a new icon ships with the app. <code class="docutils literal notranslate"><span class="pre">mod.json</span></code> gains <code class="docutils literal notranslate"><span class="pre">requires</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dependencies</span></code>. Updating a mod no longer asks to replace it unless it wants new permissions, and Core is
+updated last.</p>
+</section>
 <section id="dec-13">
 <h2>3.9.2 (Dec 13)<a class="headerlink" href="#dec-13" title="Link to this heading"></a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">icon.png</span></code> as a mod’s picture; simple symbols back on the tabs.</p>
