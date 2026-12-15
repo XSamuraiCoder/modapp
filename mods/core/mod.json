@@ -2,13 +2,14 @@
   "iconFile": "icon.svg",
   "color": "#5b8def",
   "name": "Core",
-  "version": "1.1.4",
-  "minApp": "3.9.0",
+  "version": "1.2.1",
+  "requires": { "engine": "3.9.3" },
   "author": "modapp",
   "description": "Home page and Settings.",
   "enabledByDefault": true,
   "apis": ["api.js", "settings-api.js", "home-api.js", "markdown.js"],
   "styles": ["style.css"],
   "scripts": ["script.js", "developer.js"],
-  "permissions": ["settings.read", "settings.write", "fs.ensure_dir", "mods.toggle", "mods.manage"]
+  "permissions": ["settings.read", "settings.write", "fs.ensure_dir", "mods.toggle", "mods.manage",
+    "app.icon"]
 }

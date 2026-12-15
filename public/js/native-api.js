@@ -89,6 +89,11 @@
   const notifications = {
     send: (title, body = '') => call((api) => api.notifications.send(title, body)),
   };
+  const appIcon = {
+    get: () => call((api) => api.appIcon.get()),
+    set: (dataUrl) => call((api) => api.appIcon.set(dataUrl)),
+    reset: () => call((api) => api.appIcon.reset()),
+  };
   const dialog = {
     pickFolder: (options = {}) => call((api) => api.dialog.pickFolder(options)),
     pickFiles: (options = {}) => call((api) => api.dialog.pickFiles(options)),
@@ -253,7 +258,7 @@
     },
   };
 
-  const nativeAPI = { fs, settings, mods, shell, net, notifications, dialog, pty, updates, webview, sitePermissions, downloads, workspace };
+  const nativeAPI = { fs, settings, mods, shell, net, notifications, dialog, pty, updates, webview, sitePermissions, downloads, workspace, appIcon };
   const unavailableAppAPI = {
     listMods: async () => [],
     toggleMod: async () => false,

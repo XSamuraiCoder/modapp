@@ -1,5 +1,5 @@
 // Electron main process: owns app data, permission checks, and native services.
-const { app, BrowserWindow, WebContentsView, Menu, clipboard, components } = require('electron');
+const { app, BrowserWindow, WebContentsView, Menu, clipboard, components, nativeImage } = require('electron');
 // `components` only exists on the castlabs Electron build (Widevine); it is undefined on stock Electron.
 const { ipcMain } = require('electron');
 const { dialog, Notification } = require('electron');
@@ -7,6 +7,7 @@ const { autoUpdater } = require('electron-updater');
 const { shell: electronShell } = require('electron');
 const { normalizeNotes, repoFromConfig, fetchReleaseBody } = require('./update-notes');
 const fs = require('fs');
+const os = require('os');
 const { execFile } = require('child_process');
 const path = require('path');
 const net = require('net');
@@ -19,6 +20,7 @@ const { createSitePermissions } = require('./site-permissions');
 const { createGuestBrowsing } = require('./guest-browsing');
 const { createDownloads } = require('./downloads');
 const tarballUpdate = require('./tarball-update');
+const modRequires = require('./mod-requires');
 const { createWorkspaceAccess } = require('./workspace-fs');
 
 // Dev runs use the installed app's data folder (%APPDATA%\modapp: mod data, downloaded Widevine), so they
@@ -203,10 +205,10 @@ const bundledModsDir = path.join(process.resourcesPath || '', 'mods');
 function hasNewerCore() {
   const installed = readJson(path.join(modsDir, 'core', 'mod.json'), null);
   const bundled = readJson(path.join(bundledModsDir, 'core', 'mod.json'), null);
-  return !!installed && !!bundled && compareVersions(installed.version, bundled.version) > 0 && appSupports(installed.minApp);
+  return !!installed && !!bundled && compareVersions(installed.version, bundled.version) > 0 && appSupports(modRequires.requiredEngine(installed));
 }
 
-// mod.json "minApp": the oldest modapp a mod works with.
+// The oldest modapp a mod works with (mod.json requires.engine, or the older minApp).
 function appSupports(minApp) {
   return !minApp || compareVersions(app.getVersion(), minApp) >= 0;
 }
@@ -338,7 +340,8 @@ function discoverMods() {
       };
     })
     .filter(Boolean);
-  return modManager.sortMods(modManager.visible(mods)); // load order: core first, then the saved order; hidden mods left out
+  // Core first, then the saved order, but dependencies before the mods that need them; hidden mods left out.
+  return modRequires.resolve(modManager.sortMods(modManager.visible(mods)), app.getVersion(), compareVersions);
 }
 
 // ============================================================
@@ -363,6 +366,84 @@ ipcMain.handle('settings:write', (event, { modId, changes }) => {
   writeJson(settingsPath, settings);
   applyDeveloperSettings(settings);
   return settings;
+});
+
+// ---- App icon ----
+// A mod with "app.icon" can change the icon of the window, the dock and, on Linux, the app menu entry. The
+// picture is kept in userData and only used while that mod is enabled. (Windows shortcuts keep their icon.)
+const appIconPath = path.join(app.getPath('userData'), 'app-icon.png');
+const appIconOwnerPath = path.join(app.getPath('userData'), 'app-icon.json');
+// A copy under public/: the packager leaves electron/icon.png (its build icon) out of the app.
+const defaultIconPath = path.join(__dirname, '..', 'public', 'app-icon.png');
+
+function customIconOwner() {
+  const { modId } = readJson(appIconOwnerPath, {});
+  if (!modId || !fs.existsSync(appIconPath)) return '';
+  try { requireEnabledPermission(modId, 'app.icon'); } catch { return ''; }
+  return modId;
+}
+
+// The app menu reads its icon from the icon theme, not from the window. A per-user file overrides a system
+// package's. With no custom icon, a stale copy (in-app updates don't replace it) is brought up to date.
+function syncMenuIcon(custom) {
+  if (process.platform !== 'linux' || !app.isPackaged) return;
+  const data = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+  const file = path.join(data, 'icons', 'hicolor', '512x512', 'apps', 'modapp.png');
+  try {
+    // Never removed: a system package may be an older modapp, whose icon would come back.
+    if (!custom && !fs.existsSync(file)) return;
+    const wanted = fs.readFileSync(custom ? appIconPath : defaultIconPath);
+    if (fs.existsSync(file) && fs.readFileSync(file).equals(wanted)) return;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, wanted);
+    fs.utimesSync(path.join(data, 'icons', 'hicolor'), new Date(), new Date()); // tells desktops to look again
+  } catch (error) {
+    console.warn(`[app-icon] couldn't update the menu icon: ${error.message}`);
+  }
+}
+
+function applyAppIcon() {
+  const custom = !!customIconOwner();
+  const image = nativeImage.createFromPath(custom ? appIconPath : defaultIconPath);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setIcon(image);
+  if (process.platform === 'darwin' && (custom || app.isPackaged)) app.dock?.setIcon(image);
+  syncMenuIcon(custom);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app-icon:changed', logoImage());
+}
+const logoImage = () => nativeImage.createFromPath(customIconOwner() ? appIconPath : defaultIconPath).resize({ width: 96, height: 96, quality: 'best' }).toDataURL();
+// The top bar's logo. No permission: it's only the picture the window already shows.
+ipcMain.handle('appIcon:current', () => logoImage());
+
+const appIconState = () => {
+  const modId = customIconOwner();
+  return { custom: !!modId, modId, dataUrl: nativeImage.createFromPath(modId ? appIconPath : defaultIconPath).resize({ width: 128, height: 128 }).toDataURL() };
+};
+const appIconCaller = (event, modId) => {
+  const caller = validateModContext(event, modId);
+  requireEnabledPermission(caller, 'app.icon');
+  return caller;
+};
+
+ipcMain.handle('appIcon:get', (event, { modId }) => { appIconCaller(event, modId); return appIconState(); });
+ipcMain.handle('appIcon:set', (event, { modId, dataUrl }) => {
+  const caller = appIconCaller(event, modId);
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 2_000_000) {
+    throw new Error('the icon must be a PNG data URL under 1.5 MB');
+  }
+  const image = nativeImage.createFromDataURL(dataUrl);
+  const { width, height } = image.getSize();
+  if (image.isEmpty() || width !== height || width < 64 || width > 1024) throw new Error('the icon must be square, 64 to 1024 pixels');
+  fs.writeFileSync(appIconPath, image.resize({ width: 512, height: 512, quality: 'best' }).toPNG());
+  writeJson(appIconOwnerPath, { modId: caller });
+  applyAppIcon();
+  return appIconState();
+});
+ipcMain.handle('appIcon:reset', (event, { modId }) => {
+  appIconCaller(event, modId);
+  fs.rmSync(appIconPath, { force: true });
+  fs.rmSync(appIconOwnerPath, { force: true });
+  applyAppIcon();
+  return appIconState();
 });
 
 // ---- Developer: auto-refresh mods ----
@@ -554,15 +635,17 @@ function devBounds() {
   return {};
 }
 
-ipcMain.handle('mods:list', () => discoverMods());
+// Listing also follows the icon: a mod that was deleted or turned off loses it.
+ipcMain.handle('mods:list', () => { applyAppIcon(); return discoverMods(); });
 ipcMain.handle('mods:toggle', (event, { modId, id }) => {
   const callerModId = validateModContext(event, modId);
   requireEnabledPermission(callerModId, 'mods.toggle');
   const mod = discoverMods().find((item) => item.id === id);
-  if (!mod || mod.core) return mod ? mod.enabled : false;
+  if (!mod || mod.core || mod.blocked) return mod ? mod.enabled : false; // blocked: its choice is kept
   const config = readJson(configPath, {});
   config[id] = !mod.enabled;
   writeJson(configPath, config);
+  applyAppIcon();
   return config[id];
 });
 
@@ -572,8 +655,16 @@ const shortText = (value, fallback) => (typeof value === 'string' && value.trim(
 
 // Shows what is about to be installed (name, author, source, permissions) and installs on confirmation.
 // confirmed: nothing new to agree to (an ordinary update from the mod index), so no dialog.
-async function confirmAndCommit(staged, source, { confirmed = false } = {}) {
+async function confirmAndCommit(staged, source, { confirmed = false, quietUpdates = false, seen = new Set() } = {}) {
   const name = shortText(staged.manifest.name, staged.id);
+  try {
+    seen.add(staged.id);
+    const result = await installDependencies(name, modRequires.dependencies(staged.manifest), { quietUpdates, seen });
+    if (result?.canceled) { staged.cleanup(); return result; }
+  } catch (error) {
+    staged.cleanup();
+    throw error;
+  }
   if (!confirmed) try {
     const permissions = Array.isArray(staged.manifest.permissions) ? staged.manifest.permissions : [];
     const { response } = await dialog.showMessageBox(mainWindow, {
@@ -626,9 +717,9 @@ ipcMain.handle('mods:installPath', async (event, { modId, path: droppedPath }) =
 
 // A link to a .zip file, or to a GitHub repository (default branch, /tree/<branch> or a release tag; the mod must
 // be at the top of the repo). Arbitrary links go through fetchPublic, which refuses private/internal addresses.
-ipcMain.handle('mods:installUrl', async (event, { modId, url }) => {
-  const callerModId = validateModContext(event, modId);
-  requireEnabledPermission(callerModId, 'mods.manage');
+// Downloads a mod from a GitHub repository or zip link and installs it, always after asking. For a dependency,
+// `needed` says which mod and version it has to be.
+async function installFromUrl(url, { needed, quietUpdates, seen } = {}) {
   const text = String(url || '').trim();
 
   let github = null;
@@ -652,13 +743,41 @@ ipcMain.handle('mods:installUrl', async (event, { modId, url }) => {
     source = link.url.length > 90 ? `${link.url.slice(0, 87)}...` : link.url;
   }
 
+
   let staged;
   try {
-    staged = modManager.stage(zipPath, { idHint });
+    staged = modManager.stage(zipPath, { idHint: needed?.id || idHint });
   } finally {
     fs.rmSync(path.dirname(zipPath), { recursive: true, force: true });
   }
-  return confirmAndCommit(staged, source);
+  if (needed && compareVersions(staged.manifest.version, needed.version) < 0) {
+    staged.cleanup();
+    throw new Error(`${needed.by} needs ${needed.id} ${needed.version}, but ${source} has ${staged.manifest.version || 'no version'}`);
+  }
+  return confirmAndCommit(staged, needed ? `${source} (needed by ${needed.by})` : source, { quietUpdates, seen });
+}
+
+// Installs or updates what a mod depends on: from the index when it has a new enough version, otherwise from
+// the address the mod gives. Returns the result of an install the user cancelled, if any.
+async function installDependencies(by, dependencies, { quietUpdates, seen }) {
+  for (const [id, { version, url }] of Object.entries(dependencies)) {
+    const have = discoverMods().find((mod) => mod.id === id);
+    if (seen.has(id) || (have && compareVersions(have.version, version) >= 0)) continue;
+    let offered;
+    try { offered = (await fetchModIndex()).mods.find((mod) => mod.id === id); } catch (error) { if (!url) throw error; }
+    let result;
+    if (offered && compareVersions(offered.version, version) >= 0) result = await installFromIndex(id, { quietUpdates, seen });
+    else if (url) result = await installFromUrl(url, { needed: { id, version, by }, quietUpdates, seen });
+    else throw new Error(`${by} needs ${id} ${version}, which isn't in the mod index and no address was given`);
+    if (result.canceled) return result;
+  }
+  return null;
+}
+
+ipcMain.handle('mods:installUrl', async (event, { modId, url }) => {
+  const callerModId = validateModContext(event, modId);
+  requireEnabledPermission(callerModId, 'mods.manage');
+  return installFromUrl(url);
 });
 
 // ============================================================
@@ -691,7 +810,8 @@ function cleanIndexEntry(raw, base) {
     icon: /^[a-z0-9_]{1,40}$/.test(raw.icon || '') ? raw.icon : '',
     iconUrl: ICON_DATA_URL.test(raw.iconData || '') && raw.iconData.length <= MAX_INDEX_ICON_BYTES * 1.4 ? raw.iconData : '',
     color: /^#[0-9a-f]{6}$/i.test(raw.color || '') ? raw.color : '',
-    minApp: /^\d+\.\d+\.\d+$/.test(raw.minApp || '') ? raw.minApp : '',
+    minApp: modRequires.requiredEngine(raw),
+    dependencies: modRequires.dependencies(raw),
     permissions: Array.isArray(raw.permissions) ? raw.permissions.filter((p) => typeof p === 'string').slice(0, 60) : [],
     url: url.href,
     size: raw.size,
@@ -743,7 +863,7 @@ async function modIndexWithState(options) {
 // quietUpdates: the request came from the app's own Update buttons, so an update that asks for no new
 // permissions replaces the installed mod without a dialog. New installs, updates wanting more access, and
 // modapp:// links (which any web page can open) still ask.
-async function installFromIndex(id, { quietUpdates = false } = {}) {
+async function installFromIndex(id, { quietUpdates = false, seen = new Set() } = {}) {
   if (typeof id !== 'string' || !MOD_ID_PATTERN.test(id)) throw new Error('invalid mod id');
   let entry = (await fetchModIndex()).mods.find((m) => m.id === id);
   if (!entry) entry = (await fetchModIndex({ force: true })).mods.find((m) => m.id === id);
@@ -771,7 +891,7 @@ async function installFromIndex(id, { quietUpdates = false } = {}) {
   const permissions = (value) => (Array.isArray(value) ? value : []);
   const confirmed = quietUpdates && !!installed && compareVersions(entry.version, installed.version) > 0
     && permissions(staged.manifest.permissions).every((p) => permissions(installed.permissions).includes(p));
-  const result = await confirmAndCommit(staged, `modapp mod index (${entry.name} ${entry.version})`, { confirmed });
+  const result = await confirmAndCommit(staged, `modapp mod index (${entry.name} ${entry.version})`, { confirmed, quietUpdates, seen });
   // Core can't be swapped under the running page: reload the window to start the new one.
   if (id === 'core' && !result.canceled) setTimeout(() => mainWindow?.webContents.reload(), 500);
   return result;
@@ -1372,7 +1492,7 @@ function createWindow() {
     ...devBounds(),
     show: !quietRestart,
     title: 'modapp',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: defaultIconPath,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -1382,6 +1502,7 @@ function createWindow() {
   });
 
   if (quietRestart) mainWindow.once('ready-to-show', () => mainWindow?.showInactive());
+  applyAppIcon();
 
   // ?dev=live lets the page remember its open tab; ?tab= is the tab that was open before a restart.
   mainWindow.loadFile(path.join(__dirname, '..', 'public', 'index.html'),

@@ -421,6 +421,46 @@ function toHexColor(cssColor) {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
+// Window, dock and menu icon. Only newer apps have the API, so older ones don't show this.
+function appIconSetting(container) {
+  const api = ModAPI.native?.appIcon;
+  if (!api) return;
+  const box = document.createElement('div');
+  box.innerHTML = `
+    <div class="settings-section-title" style="margin-top:18px;">App icon</div>
+    <div class="settings-field">
+      <img class="app-icon-preview" alt="Current app icon" width="48" height="48">
+      <div class="settings-field-text"><div class="settings-field-desc" role="status">A square picture works best.</div></div>
+      <label class="theme-reset-btn">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+      <button type="button" class="theme-reset-btn">Reset</button>
+    </div>`;
+  container.append(box);
+  const preview = box.querySelector('img');
+  const note = box.querySelector('[role="status"]');
+  const show = (state) => { preview.src = state.dataUrl; };
+  const run = (work) => work().then(show).catch((error) => { note.textContent = cleanError(error); });
+  run(() => api.get());
+  box.querySelector('button').addEventListener('click', () => run(() => api.reset()));
+  box.querySelector('input').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    run(async () => {
+      const image = new Image();
+      image.src = URL.createObjectURL(file);
+      try { await image.decode(); } finally { URL.revokeObjectURL(image.src); }
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 512;
+      // Fitted, not stretched; the rest stays transparent.
+      const width = image.naturalWidth || 512;
+      const height = image.naturalHeight || 512;
+      const scale = 512 / Math.max(width, height);
+      canvas.getContext('2d').drawImage(image, (512 - width * scale) / 2, (512 - height * scale) / 2, width * scale, height * scale);
+      return api.set(canvas.toDataURL('image/png'));
+    });
+  });
+}
+
 async function renderGeneralSection(container) {
   container.innerHTML = '<p class="muted">Loading\u2026</p>';
   const s = await loadSettings();
@@ -447,6 +487,7 @@ async function renderGeneralSection(container) {
     <div class="theme-vars-list"></div>
     <button type="button" class="theme-reset-btn">Reset to default</button>
   `;
+  appIconSetting(container);
 
   const presetRow = container.querySelector('.theme-preset-row');
   const isActivePreset = (preset) => THEME_VARS.every(
@@ -877,7 +918,7 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
 
               <div class="mod-info">
                 <div class="mod-name">${name} <span class="store-version">${escapeHtml(mod.version || '')}</span></div>
-                <div class="mod-desc" title="${escapeHtml(mod.description || '')}">${escapeHtml(mod.description || '')}</div>
+                <div class="mod-desc" title="${escapeHtml(mod.description || '')}">${escapeHtml(mod.blocked || mod.description || '')}</div>
               </div>
 
               ${mod.core ? '<span class="core-badge">Always on</span>' : `

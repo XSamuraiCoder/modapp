@@ -63,6 +63,11 @@ function createBoundApi(modId) {
     notifications: {
       send: (title, body) => call('notifications:send', { title, body }),
     },
+    appIcon: {
+      get: () => call('appIcon:get'),
+      set: (dataUrl) => call('appIcon:set', { dataUrl }),
+      reset: () => call('appIcon:reset'),
+    },
     dialog: {
       pickFolder: (options) => call('dialog:pickFolder', options),
       pickFiles: (options) => call('dialog:pickFiles', options),
@@ -248,6 +253,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   // Everything permissioned: electronAPI.forMod('music').fs.readFile(...)
+  // The top bar's logo follows the app icon.
+  appIconImage: () => ipcRenderer.invoke('appIcon:current'),
+  onAppIcon: (callback) => ipcRenderer.on('app-icon:changed', (_event, dataUrl) => callback(dataUrl)),
   forMod: (modId) => {
     if (typeof modId !== 'string' || !MOD_ID_PATTERN.test(modId)) throw new Error('invalid mod id');
     let api = boundApis.get(modId);

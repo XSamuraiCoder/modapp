@@ -105,12 +105,21 @@
   app.append(topbar, main);
   document.title = SITE_TITLE;
 
+  // The logo is the app icon, unless a mod or setting gave the top bar its own letter or picture.
+  let appIcon = '';
+  const showAppIcon = (dataUrl) => { appIcon = dataUrl; applyIdentity(window.ModAPI.identity); };
+  window.electronAPI?.onAppIcon?.(showAppIcon);
+  window.electronAPI?.appIconImage?.().then(showAppIcon).catch(() => {});
+
   function applyIdentity(identity) {
     wordmark.textContent = identity.title || SITE_TITLE;
     logoMark.replaceChildren();
-    if (/^(https?:|file:|data:image\/)/i.test(identity.icon || '')) {
+    const own = /^(https?:|file:|data:image\/)/i.test(identity.icon || '');
+    const useAppIcon = !own && !!appIcon && (!identity.icon || identity.icon === 'M');
+    logoMark.classList.toggle('image', useAppIcon);
+    if (own || useAppIcon) {
       const image = document.createElement('img');
-      image.src = identity.icon;
+      image.src = own ? identity.icon : appIcon;
       image.alt = `${identity.title || SITE_TITLE} icon`;
       logoMark.appendChild(image);
     } else {

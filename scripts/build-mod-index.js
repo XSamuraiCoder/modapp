@@ -25,6 +25,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const AdmZip = require('adm-zip');
+const { requiredEngine, dependencies } = require('../electron/mod-requires');
 
 const root = path.resolve(__dirname, '..');
 const modsDir = path.join(root, 'mods');
@@ -151,7 +152,9 @@ function build() {
       icon: typeof manifest.icon === 'string' && /^[a-z0-9_]{1,40}$/.test(manifest.icon) ? manifest.icon : '',
       iconData: iconData(dir, manifest.iconFile),
       color: /^#[0-9a-f]{6}$/i.test(manifest.color || '') ? manifest.color : '',
-      minApp: String(manifest.minApp || ''),
+      // Sent as minApp too: apps from before "requires" only know that.
+      minApp: requiredEngine(manifest),
+      dependencies: dependencies(manifest),
       permissions: Array.isArray(manifest.permissions) ? manifest.permissions.map(String) : [],
       file,
       size: data.length,
@@ -159,6 +162,16 @@ function build() {
     });
     console.log(`  ${id}  ${old ? `${old.version} -> ` : 'new '}${version}  ${(data.length / 1024).toFixed(0)} KiB`);
     changed += 1;
+  }
+
+  // An index nobody can install from is worse than not publishing.
+  for (const entry of entries.values()) {
+    for (const [needed, { version, url } = {}] of Object.entries(dependencies(entry))) {
+      if (url) continue; // fetched from its own address
+      const have = entries.get(needed)?.version;
+      const older = !have || have.localeCompare(version, undefined, { numeric: true }) < 0;
+      if (older) throw new Error(`${entry.id} depends on ${needed} ${version}, which the index ${have ? `only has as ${have}` : 'doesn\'t have'}`);
+    }
   }
 
   fs.rmSync(path.join(outDir, 'mods'), { recursive: true, force: true });

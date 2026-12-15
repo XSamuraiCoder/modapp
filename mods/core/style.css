@@ -457,6 +457,10 @@ body.reduce-motion *::after {
 
 .settings-field-wrap:last-child { border-bottom: none; }
 
+label.theme-reset-btn { cursor: pointer; }
+.settings-field .theme-reset-btn { margin-top: 0; }
+.app-icon-preview { border-radius: 10px; }
+
 /* Dropdowns in any mod's settings section. */
 .settings-field select {
   background: var(--panel-2);

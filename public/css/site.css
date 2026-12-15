@@ -105,6 +105,10 @@ a { color: var(--accent); }
   transform: rotate(6deg);
 }
 
+/* The app icon stands on its own, without the letter's tile. */
+.logo-mark.image { border: 0; background: none; box-shadow: none; transform: none; }
+.logo-mark.image img { width: 30px; height: 30px; transform: none; }
+
 .wordmark {
   font-family: var(--font-display);
   font-weight: 700;

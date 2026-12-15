@@ -4,7 +4,7 @@
  * Auto-refresh mods: while on, a mod is reloaded as soon as one of its files changes on disk (the main process
  * watches the mods folder; bootstrap.js applies the change with ModAPI.refreshMods). Other mods keep running.
  *
- * Smart refresh (Ctrl+R / F5 when running from source, or "Refresh now"): reloads only what changed on disk.
+ * Smart refresh (Ctrl+R / F5 when running from source or with auto-refresh on, or "Refresh now"): reloads only what changed on disk.
  * Changed mods are reloaded, CSS-only changes are swapped in place, and a change to Core, which can't be
  * unloaded, reloads the window and returns to the same tab. Ctrl+Shift+R always reloads the window.
  */
@@ -37,11 +37,14 @@
   const stampsOf = (mods) => new Map(mods.map((mod) => [mod.id, { stamp: mod.stamp, styleStamp: mod.styleStamp }]));
   let seen = null; // what each mod's files looked like when it was last loaded
   let devMode = false;
+  let fromSource = false;
 
   async function snapshot() {
     const mods = await window.appAPI.listMods();
-    devMode = mods.some((mod) => mod.dev);
     seen = stampsOf(mods);
+    // The shortcut is for developers: running from source, or auto-refresh turned on in the installed app.
+    fromSource = mods.some((mod) => mod.dev);
+    devMode = fromSource || (await ModAPI.native.settings.read())[KEY] === true;
   }
   snapshot().catch((error) => console.warn('[dev] could not read the mod list:', error));
 
@@ -137,6 +140,7 @@
         try {
           await ModAPI.native.settings.write({ [KEY]: !enabled });
           enabled = !enabled;
+          devMode = enabled || fromSource;
           paint();
           status.textContent = enabled ? 'Watching the mods folder.' : '';
         } catch (error) {
@@ -158,7 +162,7 @@
 
       container.append(
         field('Auto-refresh mods', 'Reload a mod as soon as one of its files changes. Other mods keep running. A change to the Core mod reloads the window.', toggle),
-        field('Refresh mods now', 'Reload only what changed. Running from source, Ctrl+R or F5 does the same and Ctrl+Shift+R reloads everything.', refresh),
+        field('Refresh mods now', 'Reload only what changed. With auto-refresh on, or running from source, Ctrl+R or F5 does the same and Ctrl+Shift+R reloads everything.', refresh),
         status,
       );
 
