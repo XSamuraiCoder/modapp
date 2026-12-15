@@ -30,17 +30,20 @@ the **mod index**: Settings → Mods → Get mods, the home page on a fresh inst
 ## Mod index
 
 The index is the `index` branch of this repository: `index.json` plus `mods/<id>-<version>.zip`, generated
-from your local `mods/` folder. Only `core` is kept in this repository; keep the other mods' folders in
-`mods/` before publishing, because a mod that is missing there drops out of the index:
+from your local `mods/` folder (only `core` is kept in this repository). One command publishes what changed:
 
 ```sh
-node scripts/build-mod-index.js            # build into dist-index/
-node scripts/build-mod-index.js --publish  # build, commit and push to the index branch
+npm run publish:mods                    # every published mod you have changed
+npm run publish:mods -- files           # just these; naming a new mod adds it
+npm run publish:mods -- --remove notes  # take one out of the index
 ```
 
+A changed mod whose `version` you didn't raise gets its patch number bumped. Mods that aren't in your
+`mods/` folder, or haven't changed, stay as published. `node scripts/build-mod-index.js` does the same build
+into `dist-index/` without pushing.
+
 The app checks each zip's size and SHA-256 against the index and installs it through the usual
-permission dialog. Bump a mod's `version` in `mod.json` when you change it, so installed copies show
-**Update**. `MODAPP_MOD_INDEX=<url>` points the app at another index.
+permission dialog. `MODAPP_MOD_INDEX=<url>` points the app at another index.
 
 ## Mod icons
 

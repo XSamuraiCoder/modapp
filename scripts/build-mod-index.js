@@ -3,9 +3,14 @@
 // index.json describing them. The output is what the `index` branch of the repository holds; the app reads
 // index.json from there (raw.githubusercontent.com) and the mod site (docs branch, /mods/) lists it.
 //
-//   node scripts/build-mod-index.js                 build into dist-index/
-//   node scripts/build-mod-index.js --out <dir>     build somewhere else
-//   node scripts/build-mod-index.js --publish       build, then commit and push it to the `index` branch
+//   npm run publish:mods                 publish every published mod you have changed
+//   npm run publish:mods -- music files  publish just these (naming a new mod adds it to the index)
+//   npm run publish:mods -- --remove x   take a mod out of the index
+//   node scripts/build-mod-index.js      the same, built into dist-index/ without pushing (--out <dir>)
+//
+// The build starts from what is on the `index` branch and only replaces the mods being published, so a mod
+// folder that is missing or unfinished here changes nothing. A changed mod whose version wasn't raised gets
+// its patch number bumped in mod.json.
 //
 // index.json:
 //   { version: 1, updated, mods: [{ id, name, version, author, description, icon, permissions, file, size, sha256 }] }
@@ -27,9 +32,17 @@ const SKIPPED = new Set(['.git', '.hg', '.svn', '.DS_Store', 'Thumbs.db', 'deskt
 const BRANCH = 'index';
 
 const args = process.argv.slice(2);
-const outArg = args.indexOf('--out');
-const outDir = path.resolve(outArg >= 0 ? args[outArg + 1] : path.join(root, 'dist-index'));
-const publish = args.includes('--publish');
+let outDir = path.join(root, 'dist-index');
+let publish = false;
+const named = [];
+const removed = [];
+for (let i = 0; i < args.length; i += 1) {
+  if (args[i] === '--out') outDir = path.resolve(args[++i]);
+  else if (args[i] === '--publish') publish = true;
+  else if (args[i] === '--remove') removed.push(args[++i]);
+  else if (args[i].startsWith('-')) throw new Error(`unknown option ${args[i]}`);
+  else named.push(args[i]);
+}
 
 function addFolder(zip, dir, prefix = '') {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -57,24 +70,81 @@ function iconData(dir, iconFile) {
   return `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
 }
 
+// What the index branch holds now: { entries: Map id -> entry, zip(entry) -> Buffer }.
+function published() {
+  const show = (file) => execFileSync('git', ['show', `origin/${BRANCH}:${file}`], { cwd: root, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  try { git(root, 'fetch', '-q', 'origin', BRANCH); } catch (error) {
+    // Only a repository with no index yet may start from nothing; being offline must not.
+    if (git(root, 'ls-remote', '--heads', 'origin', BRANCH)) throw error;
+    return { entries: new Map(), zip: () => null };
+  }
+  const index = JSON.parse(show('index.json').toString('utf8'));
+  return { entries: new Map(index.mods.map((m) => [m.id, m])), zip: (entry) => show(entry.file) };
+}
+
+// The files in a zip, by name: two builds of the same folder differ in timestamps, not in these.
+function contents(data) {
+  return JSON.stringify(new AdmZip(data).getEntries().filter((e) => !e.isDirectory)
+    .map((e) => [e.entryName, crypto.createHash('sha256').update(e.getData()).digest('hex')]).sort());
+}
+
+// "1.10.0" > "1.9.2"
+function newer(a, b) {
+  const [x, y] = [a, b].map((v) => String(v).split('.').map((n) => parseInt(n, 10) || 0));
+  for (let i = 0; i < 3; i += 1) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+
+const zipFolder = (dir) => { const zip = new AdmZip(); addFolder(zip, dir); return zip.toBuffer(); };
+
+function entryFor(id) {
+  const dir = path.join(modsDir, id);
+  const manifestPath = path.join(dir, 'mod.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  return { dir, manifestPath, manifest };
+}
+
+// Returns the number of mods that changed.
 function build() {
-  fs.rmSync(path.join(outDir, 'mods'), { recursive: true, force: true });
-  fs.mkdirSync(path.join(outDir, 'mods'), { recursive: true });
-  const mods = [];
-  for (const entry of fs.readdirSync(modsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
-    const dir = path.join(modsDir, entry.name);
-    let manifest;
-    try { manifest = JSON.parse(fs.readFileSync(path.join(dir, 'mod.json'), 'utf8')); } catch { continue; }
-    const version = String(manifest.version || '1.0.0');
-    const zip = new AdmZip();
-    addFolder(zip, dir); // mod.json at the top of the zip
-    const data = zip.toBuffer();
-    const file = `mods/${entry.name}-${version}.zip`;
-    fs.writeFileSync(path.join(outDir, file), data);
-    mods.push({
-      id: entry.name,
-      name: String(manifest.name || entry.name),
+  const current = published();
+  const entries = new Map(current.entries);
+  const files = new Map(); // file name -> zip
+  let changed = 0;
+
+  for (const id of removed) {
+    if (!entries.delete(id)) throw new Error(`"${id}" isn't in the index`);
+    console.log(`  ${id}  removed`);
+    changed += 1;
+  }
+
+  const wanted = named.length ? named : removed.length ? [] : [...current.entries.keys()];
+  for (const id of wanted) {
+    if (!fs.existsSync(path.join(modsDir, id, 'mod.json'))) {
+      if (named.length) throw new Error(`there is no mods/${id}/mod.json`);
+      continue; // not here: what is published stays
+    }
+    const { dir, manifestPath, manifest } = entryFor(id);
+    const old = current.entries.get(id);
+    let version = String(manifest.version || '1.0.0');
+    let data = zipFolder(dir);
+    if (old) {
+      if (newer(old.version, version)) {
+        console.warn(`  ${id}  left alone: ${old.version} is published and this copy is older (${version})`);
+        continue;
+      }
+      if (contents(data) === contents(current.zip(old))) continue;
+      if (version === old.version) {
+        version = version.replace(/(\d+)$/, (n) => Number(n) + 1);
+        const text = fs.readFileSync(manifestPath, 'utf8').replace(/("version"\s*:\s*")[^"]*(")/, `$1${version}$2`);
+        fs.writeFileSync(manifestPath, text);
+        data = zipFolder(dir);
+      }
+    }
+    const file = `mods/${id}-${version}.zip`;
+    files.set(file, data);
+    entries.set(id, {
+      id,
+      name: String(manifest.name || id),
       version,
       author: String(manifest.author || ''),
       description: String(manifest.description || ''),
@@ -87,8 +157,14 @@ function build() {
       size: data.length,
       sha256: crypto.createHash('sha256').update(data).digest('hex'),
     });
-    console.log(`  ${entry.name} ${version}  ${(data.length / 1024).toFixed(0)} KiB`);
+    console.log(`  ${id}  ${old ? `${old.version} -> ` : 'new '}${version}  ${(data.length / 1024).toFixed(0)} KiB`);
+    changed += 1;
   }
+
+  fs.rmSync(path.join(outDir, 'mods'), { recursive: true, force: true });
+  fs.mkdirSync(path.join(outDir, 'mods'), { recursive: true });
+  const mods = [...entries.values()].sort((a, b) => a.id.localeCompare(b.id));
+  for (const entry of mods) fs.writeFileSync(path.join(outDir, entry.file), files.get(entry.file) || current.zip(entry));
   const index = { version: 1, updated: new Date().toISOString(), mods };
   fs.writeFileSync(path.join(outDir, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
   fs.writeFileSync(path.join(outDir, 'README.md'), [
@@ -98,7 +174,8 @@ function build() {
     'The app reads `index.json`; browse and install mods at https://xsamuraicoder.github.io/modapp/mods/',
     '',
   ].join('\n'));
-  console.log(`${mods.length} mods -> ${outDir}`);
+  console.log(changed ? `${changed} changed, ${mods.length} mods -> ${outDir}` : 'nothing has changed');
+  return changed;
 }
 
 function git(cwd, ...gitArgs) {
@@ -129,5 +206,14 @@ function publishIndex() {
   }
 }
 
-build();
-if (publish) publishIndex();
+// With no git identity set up, commit as whoever made the last commit here.
+for (const [role, format] of [['NAME', '%an'], ['EMAIL', '%ae']]) {
+  let configured = '';
+  try { configured = git(root, 'config', `user.${role.toLowerCase()}`); } catch { /* not set */ }
+  if (configured) continue;
+  const value = git(root, 'log', '-1', `--format=${format}`);
+  process.env[`GIT_AUTHOR_${role}`] ||= value;
+  process.env[`GIT_COMMITTER_${role}`] ||= value;
+}
+
+if (build() && publish) publishIndex();

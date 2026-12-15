@@ -19,6 +19,7 @@
     "build:linux": "electron-builder --linux --publish never",
     "build:windows": "electron-builder --win --publish never",
     "test": "node --test electron/*.test.js",
+    "publish:mods": "node scripts/build-mod-index.js --publish",
     "build:mac": "electron-builder --mac --x64 --arm64 --publish never",
     "sign": "node scripts/sign.js",
     "sign:windows": "node scripts/sign.js --platform=win32",
