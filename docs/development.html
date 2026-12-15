@@ -1,0 +1,295 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Development &mdash; modapp 3.9.2 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/wrap.css?v=c837d957" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=76da5595"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Security and trust" href="security.html" />
+    <link rel="prev" title="Mod index and modapp:// links" href="mod-index.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            modapp
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using modapp</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1"><a class="reference internal" href="managing-mods.html">Managing mods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="the-mods.html">The mods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="site-permissions.html">Browser site permissions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="updates.html">Updates</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="updates.html#mods">Mods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="updates.html#the-app">The app</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Writing mods</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="writing-mods.html">Writing a mod</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#icons">Icons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#theme">Theme</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="modapi.html">ModAPI</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="modapi.html#home-widgets">Home widgets</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="native-apis.html">Native APIs and permissions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="native-apis.html#folders-the-user-picks">Folders the user picks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-apis.html#separate-web-sessions">Separate web sessions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="mod-index.html">Mod index and modapp:// links</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="mod-index.html#publishing">Publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mod-index.html#modapp-links">modapp:// links</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">The project</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Development</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#run-and-build">Run and build</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#project-layout">Project layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#releases-and-ci">Releases and CI</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="security.html">Security and trust</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-13">3.9.2 (Dec 13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">3.9.0 (Dec 13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-29">3.7.1 (Nov 29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id2">3.7.0 (Nov 29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-28">3.6.0 (Nov 28)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id3">3.5.1 (Nov 28)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-27">3.5.0 (Nov 27)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-22">3.4.0 (Oct 22)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-11">3.3.0 (Oct 11)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-6">3.2.0 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id4">3.1.1 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id5">3.1.0 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id6">3.0.1 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-5">3.0.0 (Oct 5)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-4">2.2.0 (Oct 4)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id7">2.1.0 (Oct 4)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-3">2.0.0 (Oct 3)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#sep-25">1.2.1 (Sep 25)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id8">1.2.0 (Sep 25)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#sep-24">1.1.0 (Sep 24)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#sep-18">1.0.0 (Sep 18)</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">modapp</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Development</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/development.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="development">
+<h1>Development<a class="headerlink" href="#development" title="Link to this heading"></a></h1>
+<section id="run-and-build">
+<h2>Run and build<a class="headerlink" href="#run-and-build" title="Link to this heading"></a></h2>
+<div class="highlight-javascript notranslate"><div class="highlight"><pre><span></span><span class="nx">npm</span><span class="w"> </span><span class="nx">install</span>
+<span class="nx">npm</span><span class="w"> </span><span class="nx">start</span><span class="w">                 </span><span class="err">#</span><span class="w"> </span><span class="nx">launch</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="nx">development</span>
+<span class="nx">npm</span><span class="w"> </span><span class="nx">test</span><span class="w">                  </span><span class="err">#</span><span class="w"> </span><span class="nx">node</span><span class="w"> </span><span class="o">--</span><span class="nx">test</span><span class="w"> </span><span class="nx">electron</span><span class="o">/*</span><span class="p">.</span><span class="nx">test</span><span class="p">.</span><span class="nx">js</span>
+<span class="nx">npm</span><span class="w"> </span><span class="nx">run</span><span class="w"> </span><span class="nx">build</span><span class="o">:</span><span class="nx">windows</span><span class="w">     </span><span class="err">#</span><span class="w"> </span><span class="nx">NSIS</span><span class="w"> </span><span class="nx">installer</span>
+<span class="nx">npm</span><span class="w"> </span><span class="nx">run</span><span class="w"> </span><span class="nx">build</span><span class="o">:</span><span class="nx">linux</span><span class="w">       </span><span class="err">#</span><span class="w"> </span><span class="nx">AppImage</span><span class="p">,</span><span class="w"> </span><span class="nx">deb</span><span class="p">,</span><span class="w"> </span><span class="nx">rpm</span><span class="p">,</span><span class="w"> </span><span class="nx">tar</span><span class="p">.</span><span class="nx">gz</span>
+</pre></div>
+</div>
+<p>A development run loads mods from the project’s <code class="docutils literal notranslate"><span class="pre">mods/</span></code> folder and keeps its settings, mod data and Chromium
+caches in <code class="docutils literal notranslate"><span class="pre">.dev-data/</span></code>, so it never touches an installed copy. It never offers updates. Set
+<code class="docutils literal notranslate"><span class="pre">MODAPP_DEBUG_WEBVIEW=1</span></code> for webview and DRM diagnostics.</p>
+<p>An installed app keeps its mods in a writable <code class="docutils literal notranslate"><span class="pre">userData/mods</span></code> folder. Only Core ships inside the app; it is
+copied there on every launch, so edits to Core are reset on the next start. Every other mod comes from the mod
+index and is left alone. All platforms use <code class="docutils literal notranslate"><span class="pre">electron/icon.png</span></code> (square PNG, at least 512×512) and
+electron-builder converts it.</p>
+<p>Running from source, <strong>Ctrl+R</strong> or <strong>F5</strong> reloads only the mods that changed, and <strong>Ctrl+Shift+R</strong> reloads
+everything.</p>
+</section>
+<section id="project-layout">
+<h2>Project layout<a class="headerlink" href="#project-layout" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Path</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">electron/main.js</span></code></p></td>
+<td><p>Main process: windows, right-click menu, IPC handlers,
+permission checks, updater, terminals.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electron/preload.js</span></code></p></td>
+<td><p>The bridge exposed to the page as <code class="docutils literal notranslate"><span class="pre">electronAPI</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">electron/mod-fs.js</span></code></p></td>
+<td><p>Per-mod file sandbox, with tests in
+<code class="docutils literal notranslate"><span class="pre">electron/*.test.js</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electron/mod-manager.js</span></code></p></td>
+<td><p>Installing (zip, folder, zip URL, GitHub), deleting and
+ordering mods. Needs <code class="docutils literal notranslate"><span class="pre">adm-zip</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">electron/site-permissions.js</span></code></p></td>
+<td><p>Per-site permissions, device pickers, screen sharing
+and content settings for web views.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electron/downloads.js</span></code>, <code class="docutils literal notranslate"><span class="pre">guest-browsing.js</span></code></p></td>
+<td><p>Downloads from web views, new-tab requests and browser
+shortcuts.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">build/linux/install.sh</span></code></p></td>
+<td><p>The Linux installer. It ships inside the tar.gz, and a
+copy is served from this site as <code class="docutils literal notranslate"><span class="pre">install.sh</span></code>; keep
+them the same.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electron/tarball-update.js</span></code></p></td>
+<td><p>Updates tar.gz installs, which electron-updater can’t:
+download, SHA-256 check, unpack, swap the folder after
+quitting.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scripts/build-mod-index.js</span></code></p></td>
+<td><p>Zips every mod except Core and writes <code class="docutils literal notranslate"><span class="pre">index.json</span></code>;
+<code class="docutils literal notranslate"><span class="pre">--publish</span></code> pushes it to the <code class="docutils literal notranslate"><span class="pre">index</span></code> branch.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electron/update-notes.js</span></code></p></td>
+<td><p>Fetches release notes from GitHub and converts HTML to
+markdown.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">public/js/bootstrap.js</span></code></p></td>
+<td><p>The engine: loads mods, defines <code class="docutils literal notranslate"><span class="pre">ModAPI</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">public/js/site.js</span></code></p></td>
+<td><p>The bare site: top bar plus blank content.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">public/js/mods.js</span></code></p></td>
+<td><p>Fallback mod manifest registry.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mods/core/</span></code></p></td>
+<td><p>Core, the only mod kept in the repository and the only
+one packaged into the app.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">.dev-data/</span></code></p></td>
+<td><p>Settings, mod data and caches of development runs
+(git-ignored).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build/evs-sign.js</span></code></p></td>
+<td><p>afterSign hook that VMP-signs Windows builds.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">index</span></code> branch</p></td>
+<td><p>The mod index: <code class="docutils literal notranslate"><span class="pre">index.json</span></code> and
+<code class="docutils literal notranslate"><span class="pre">mods/&lt;id&gt;-&lt;version&gt;.zip</span></code>. Generated, never edited by
+hand.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">docs</span></code> branch</p></td>
+<td><p>This site, published by GitHub Pages: the docs
+(<code class="docutils literal notranslate"><span class="pre">index.html</span></code>) and the mod site
+(<code class="docutils literal notranslate"><span class="pre">mods/index.html</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src-tauri/</span></code>, <code class="docutils literal notranslate"><span class="pre">scripts/</span></code></p></td>
+<td><p>The retired Tauri backend (last used in v1.2.1) and
+helper scripts.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="releases-and-ci">
+<h2>Releases and CI<a class="headerlink" href="#releases-and-ci" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p>Set the same version in <code class="docutils literal notranslate"><span class="pre">package.json</span></code> and the tag. The workflow refuses a tag that does not match.</p></li>
+<li><p>Push a <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag. GitHub Actions runs the tests, then builds Windows (NSIS) and Linux (AppImage, deb,
+rpm).</p></li>
+<li><p>Packages are attached to a draft release. Write the notes in markdown (kept in
+<code class="docutils literal notranslate"><span class="pre">release-notes/v&lt;version&gt;.md</span></code>), then publish it. Users are offered the update only after that.</p></li>
+</ol>
+<p>Windows builds are VMP-signed through castLabs EVS in the <code class="docutils literal notranslate"><span class="pre">afterSign</span></code> hook, which needs the
+<code class="docutils literal notranslate"><span class="pre">EVS_ACCOUNT_NAME</span></code> and <code class="docutils literal notranslate"><span class="pre">EVS_PASSWD</span></code> repository secrets. Builds are not Authenticode-signed yet, so Windows
+SmartScreen may warn on first run. On Linux, a newly installed Widevine component needs a restart, so the app
+restarts itself once after installing it.</p>
+<p>Mods are published separately; see <a class="reference internal" href="mod-index.html"><span class="doc">Mod index and modapp:// links</span></a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="mod-index.html" class="btn btn-neutral float-left" title="Mod index and modapp:// links" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="security.html" class="btn btn-neutral float-right" title="Security and trust" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, XSamuraiCoder.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

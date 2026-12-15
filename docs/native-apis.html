@@ -1,0 +1,300 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Native APIs and permissions &mdash; modapp 3.9.2 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/wrap.css?v=c837d957" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=76da5595"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Mod index and modapp:// links" href="mod-index.html" />
+    <link rel="prev" title="ModAPI" href="modapi.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            modapp
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using modapp</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1"><a class="reference internal" href="managing-mods.html">Managing mods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="the-mods.html">The mods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="site-permissions.html">Browser site permissions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="updates.html">Updates</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="updates.html#mods">Mods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="updates.html#the-app">The app</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Writing mods</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="writing-mods.html">Writing a mod</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#icons">Icons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#theme">Theme</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="modapi.html">ModAPI</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="modapi.html#home-widgets">Home widgets</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Native APIs and permissions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#folders-the-user-picks">Folders the user picks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#separate-web-sessions">Separate web sessions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="mod-index.html">Mod index and modapp:// links</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="mod-index.html#publishing">Publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mod-index.html#modapp-links">modapp:// links</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">The project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="development.html">Development</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="development.html#run-and-build">Run and build</a></li>
+<li class="toctree-l2"><a class="reference internal" href="development.html#project-layout">Project layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="development.html#releases-and-ci">Releases and CI</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="security.html">Security and trust</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#dec-13">3.9.2 (Dec 13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id1">3.9.0 (Dec 13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-29">3.7.1 (Nov 29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id2">3.7.0 (Nov 29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-28">3.6.0 (Nov 28)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id3">3.5.1 (Nov 28)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#nov-27">3.5.0 (Nov 27)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-22">3.4.0 (Oct 22)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-11">3.3.0 (Oct 11)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-6">3.2.0 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id4">3.1.1 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id5">3.1.0 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id6">3.0.1 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-5">3.0.0 (Oct 5)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-4">2.2.0 (Oct 4)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id7">2.1.0 (Oct 4)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#oct-3">2.0.0 (Oct 3)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#sep-25">1.2.1 (Sep 25)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#id8">1.2.0 (Sep 25)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#sep-24">1.1.0 (Sep 24)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="changelog.html#sep-18">1.0.0 (Sep 18)</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">modapp</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Native APIs and permissions</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/native-apis.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="native-apis-and-permissions">
+<h1>Native APIs and permissions<a class="headerlink" href="#native-apis-and-permissions" title="Link to this heading"></a></h1>
+<p>Desktop mods reach the operating system through <code class="docutils literal notranslate"><span class="pre">ModAPI.native</span></code>. Each call runs as the mod that made it, and
+the main process checks that mod’s manifest before doing anything.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>API</p></th>
+<th class="head"><p>Permission</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fs</span></code>: <code class="docutils literal notranslate"><span class="pre">ensureDir</span></code>,
+<code class="docutils literal notranslate"><span class="pre">readFile</span></code>, <code class="docutils literal notranslate"><span class="pre">readBytes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">writeFile</span></code>, <code class="docutils literal notranslate"><span class="pre">writeBytes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">readDir</span></code>, <code class="docutils literal notranslate"><span class="pre">exists</span></code>,
+<code class="docutils literal notranslate"><span class="pre">resolvePath</span></code>, <code class="docutils literal notranslate"><span class="pre">toFileUrl</span></code>,
+<code class="docutils literal notranslate"><span class="pre">removeFile</span></code>, <code class="docutils literal notranslate"><span class="pre">removeDir</span></code>,
+<code class="docutils literal notranslate"><span class="pre">move</span></code></p></td>
+<td><p>none</p></td>
+<td><p>Relative paths inside the mod’s
+own data folder only, so no
+permission is needed. Absolute
+paths and <code class="docutils literal notranslate"><span class="pre">..</span></code> are rejected,
+symlinks are resolved, 4 GiB
+quota per mod, reads capped at
+256 MiB. Older manifests may
+still list <code class="docutils literal notranslate"><span class="pre">fs.*</span></code> names; they
+are accepted and ignored.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">shell.run(command,</span> <span class="pre">cwd)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">shell.run</span></code></p></td>
+<td><p>Runs through the system shell, in
+a folder inside the mod’s data
+folder. 30 second timeout, 1 MiB
+of output.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">net.fetch(url)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">net.fetch</span></code></p></td>
+<td><p>Fetches from the main process,
+text only, 1 MiB. Redirects are
+followed and every hop must be a
+public address. Used by the
+Calendar for ICS feeds and by
+Music for Deezer and Apple Music
+track lists.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">notifications.send(title,</span> <span class="pre">body)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">notifications.send</span></code></p></td>
+<td><p>Native desktop notification. At
+most 10 a minute per mod.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span></code>: <code class="docutils literal notranslate"><span class="pre">pickFolder</span></code>,
+<code class="docutils literal notranslate"><span class="pre">pickFiles</span></code>, <code class="docutils literal notranslate"><span class="pre">pickSaveFile</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dialog.pick</span></code></p></td>
+<td><p>Cancelling resolves to null or an
+empty list.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pty</span></code>: <code class="docutils literal notranslate"><span class="pre">shells</span></code>, <code class="docutils literal notranslate"><span class="pre">open</span></code>,
+<code class="docutils literal notranslate"><span class="pre">write</span></code>, <code class="docutils literal notranslate"><span class="pre">resize</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pty.access</span></code></p></td>
+<td><p>Real pseudo-terminals through
+node-pty. <code class="docutils literal notranslate"><span class="pre">open</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">session,</span> <span class="pre">label,</span> <span class="pre">close</span> <span class="pre">}</span></code>. Up
+to 16 sessions per mod.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">webview</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">webview.access</span></code></p></td>
+<td><p>Embedded pages, http and https
+only. Each mod gets its own
+cookie partition.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">settings</span></code>: <code class="docutils literal notranslate"><span class="pre">read</span></code>, <code class="docutils literal notranslate"><span class="pre">write</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">settings.read</span></code>,
+<code class="docutils literal notranslate"><span class="pre">settings.write</span></code></p></td>
+<td><p>App settings, used by Core.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mods</span></code>: <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">toggle</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mods.toggle</span></code> to toggle</p></td>
+<td><p>Enable or disable a mod.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electronAPI.forMod(id).mods</span></code>:
+<code class="docutils literal notranslate"><span class="pre">install</span></code>, <code class="docutils literal notranslate"><span class="pre">installPath</span></code>,
+<code class="docutils literal notranslate"><span class="pre">installUrl</span></code>, <code class="docutils literal notranslate"><span class="pre">index</span></code>,
+<code class="docutils literal notranslate"><span class="pre">installFromIndex</span></code>, <code class="docutils literal notranslate"><span class="pre">openSite</span></code>,
+<code class="docutils literal notranslate"><span class="pre">remove</span></code>, <code class="docutils literal notranslate"><span class="pre">reorder</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mods.manage</span></code></p></td>
+<td><p>Used by Core’s Mods panel.
+<code class="docutils literal notranslate"><span class="pre">index(force)</span></code> returns the mod
+index with each mod’s state
+(<code class="docutils literal notranslate"><span class="pre">available</span></code>, <code class="docutils literal notranslate"><span class="pre">installed</span></code>,
+<code class="docutils literal notranslate"><span class="pre">update</span></code>). Installs and deletes
+are confirmed in a native dialog,
+so a mod cannot change what is
+installed silently.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sitePermissions</span></code>, <code class="docutils literal notranslate"><span class="pre">downloads</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">site.permissions</span></code>,
+<code class="docutils literal notranslate"><span class="pre">downloads</span></code></p></td>
+<td><p>Read and change per-site
+settings, clear site data; list
+and control downloads. Used by
+the Browser.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight-javascript notranslate"><div class="highlight"><pre><span></span><span class="kd">const</span><span class="w"> </span><span class="nx">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ModAPI</span><span class="p">.</span><span class="kr">native</span><span class="p">.</span><span class="nx">fs</span><span class="p">;</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">fs</span><span class="p">.</span><span class="nx">writeFile</span><span class="p">(</span><span class="s1">'notes/today.txt'</span><span class="p">,</span><span class="w"> </span><span class="s1">'hello'</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fs</span><span class="p">.</span><span class="nx">readFile</span><span class="p">(</span><span class="s1">'notes/today.txt'</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">term</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">ModAPI</span><span class="p">.</span><span class="kr">native</span><span class="p">.</span><span class="nx">pty</span><span class="p">.</span><span class="nx">open</span><span class="p">({</span><span class="w"> </span><span class="nx">cols</span><span class="o">:</span><span class="w"> </span><span class="mf">80</span><span class="p">,</span><span class="w"> </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="mf">24</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">onData</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">chunk</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">chunk</span><span class="p">),</span><span class="w"> </span><span class="nx">onExit</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">code</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">code</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">term</span><span class="p">.</span><span class="nx">close</span><span class="p">();</span>
+</pre></div>
+</div>
+<p>The preload bridge also exposes <code class="docutils literal notranslate"><span class="pre">electronAPI.openExternal(url)</span></code> (http, https, mailto) and
+<code class="docutils literal notranslate"><span class="pre">electronAPI.onUpdateProgress(callback)</span></code>, which returns an unsubscribe function.</p>
+<section id="folders-the-user-picks">
+<h2>Folders the user picks<a class="headerlink" href="#folders-the-user-picks" title="Link to this heading"></a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">workspace.access</span></code>, <code class="docutils literal notranslate"><span class="pre">ModAPI.native.workspace</span></code> lets the user pick folders and the mod work inside them:
+<code class="docutils literal notranslate"><span class="pre">pick</span></code>, <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">forget</span></code>, <code class="docutils literal notranslate"><span class="pre">readDir</span></code>, <code class="docutils literal notranslate"><span class="pre">stat</span></code>, <code class="docutils literal notranslate"><span class="pre">readFile</span></code>, <code class="docutils literal notranslate"><span class="pre">writeFile</span></code>, <code class="docutils literal notranslate"><span class="pre">mkdir</span></code>, <code class="docutils literal notranslate"><span class="pre">rename</span></code>,
+<code class="docutils literal notranslate"><span class="pre">copy</span></code>, <code class="docutils literal notranslate"><span class="pre">delete</span></code> (to the trash), <code class="docutils literal notranslate"><span class="pre">reveal</span></code>, <code class="docutils literal notranslate"><span class="pre">search</span></code>, <code class="docutils literal notranslate"><span class="pre">watch</span></code> and <code class="docutils literal notranslate"><span class="pre">git</span></code>.</p>
+</section>
+<section id="separate-web-sessions">
+<h2>Separate web sessions<a class="headerlink" href="#separate-web-sessions" title="Link to this heading"></a></h2>
+<p>A mod needing one login per account declares <code class="docutils literal notranslate"><span class="pre">&quot;webviewPartitions&quot;:</span> <span class="pre">[&quot;persist:msg-&quot;]</span></code> and passes the full name
+to <code class="docutils literal notranslate"><span class="pre">webview.authorize</span></code>. <code class="docutils literal notranslate"><span class="pre">webview.browser_session</span></code> shares the Browser’s sign-ins.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="modapi.html" class="btn btn-neutral float-left" title="ModAPI" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="mod-index.html" class="btn btn-neutral float-right" title="Mod index and modapp:// links" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, XSamuraiCoder.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

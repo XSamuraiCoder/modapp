@@ -3,332 +3,146 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>modapp documentation</title>
-<meta name="description" content="Documentation for modapp, a moddable Electron desktop app where everything visible comes from mods.">
+<title>Download modapp</title>
+<meta name="description" content="Download modapp, a moddable desktop app, for Linux, Windows and macOS.">
+<script>
+// The docs used to live here: send old #section links to their new pages.
+(function () {
+  var pages = { overview: '', install: 'install', run: 'development', layout: 'development', manage: 'managing-mods', index: 'mod-index', mods: 'writing-mods', modapi: 'modapi', native: 'native-apis', sitepermissions: 'site-permissions', bundled: 'the-mods', updates: 'updates', releases: 'development', security: 'security', changelog: 'changelog', status: '' };
+  var key = location.hash.slice(1);
+  if (Object.prototype.hasOwnProperty.call(pages, key)) location.replace('docs/' + (pages[key] ? pages[key] + '.html' : ''));
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <style>
-:root{--bg:#fbfbfc;--panel:#f1f3f6;--line:#dde1e8;--text:#1b2230;--muted:#5d6779;--accent:#2563eb;--code:#eceff4}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1017;--panel:#141922;--line:#222a38;--text:#d7dce6;--muted:#8e98ab;--accent:#6ea0ff;--code:#171d28}}
+:root{--bg:#fbfbfc;--panel:#f1f3f6;--panel-2:#e8ebf0;--line:#dde1e8;--text:#1b2230;--muted:#5d6779;--accent:#2563eb;--on-accent:#fff;--code:#eceff4;--danger:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1017;--panel:#141922;--panel-2:#1a2130;--line:#222a38;--text:#d7dce6;--muted:#8e98ab;--accent:#6ea0ff;--on-accent:#0b1020;--code:#171d28;--danger:#ff8a80}}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:250px minmax(0,1fr)}
-nav{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 18px;background:var(--panel);border-right:1px solid var(--line)}
-nav .brand{font:700 20px/1 system-ui;margin:0 0 4px}
-nav small{color:var(--muted);display:block;margin-bottom:20px}
-nav a{display:block;padding:4px 10px;margin:1px 0;border-radius:6px;color:var(--muted);text-decoration:none;font-size:14px}
-nav a:hover{background:var(--code);color:var(--text)}
-main{padding:48px clamp(20px,5vw,64px) 96px;max-width:900px}
-h1{font-size:2.3rem;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
-h2{font-size:1.45rem;margin:56px 0 12px;padding-top:24px;border-top:1px solid var(--line)}
-h3{font-size:1.05rem;margin:28px 0 6px}
-p,li{max-width:70ch}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--accent)}
-code,pre{font:13.5px/1.55 ui-monospace,"Cascadia Mono",Consolas,monospace}
-code{background:var(--code);padding:1px 5px;border-radius:4px}
-pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto}
-pre code{background:none;padding:0}
-table{border-collapse:collapse;width:100%;font-size:14.5px;display:block;overflow-x:auto}
-th,td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:600}
-.lede{font-size:1.15rem;color:var(--muted);max-width:60ch}
-.note{border-left:3px solid var(--accent);background:var(--panel);padding:10px 16px;border-radius:0 8px 8px 0;max-width:70ch}
-.shell{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin:24px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
-.shell div{padding:12px 14px;background:var(--panel)}
-.shell div:first-child{grid-column:1/-1;background:var(--code);font-weight:600}
-.shell div+div{border-top:1px solid var(--line)}
-.shell div:nth-child(n+3){border-left:1px solid var(--line)}
-.shell span{color:var(--muted);display:block;font-weight:400}
-footer{margin-top:64px;color:var(--muted);font-size:14px}
-@media (max-width:820px){body{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.shell{grid-template-columns:1fr}.shell div:nth-child(n+3){border-left:0}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+code{font:13.5px/1.5 ui-monospace,"Cascadia Mono",Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px}
+.icon{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:'liga';font-feature-settings:'liga';user-select:none}
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+.bar{max-width:1040px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font:700 20px/1 system-ui;color:var(--text);text-decoration:none}
+.bar nav{display:flex;gap:4px;margin-left:auto}
+.bar nav a{padding:6px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:14px}
+.bar nav a:hover,.bar nav a[aria-current]{background:var(--code);color:var(--text)}
+main{max-width:1040px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:clamp(1.9rem,4vw,2.5rem);line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
+.lede{font-size:1.1rem;color:var(--muted);max-width:62ch;margin:0 0 24px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.search{flex:1;min-width:220px;max-width:420px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit}
+.search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.count{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.card-head{display:flex;gap:12px;align-items:flex-start}
+.card-icon{font-size:28px;color:var(--accent);width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:var(--panel-2);flex-shrink:0}
+.card h2{font-size:1.05rem;margin:0;line-height:1.3}
+.meta{color:var(--muted);font-size:13px}
+.desc{margin:0;font-size:14.5px;color:var(--text)}
+details.perms{font-size:13px;color:var(--muted)}
+details.perms summary{cursor:pointer}
+details.perms ul{margin:6px 0 0;padding-left:18px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:600 14px/1 system-ui;text-decoration:none;cursor:pointer}
+.btn .icon{font-size:18px}
+.btn:hover{background:var(--panel-2)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.note{border-left:3px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;max-width:75ch;margin:28px 0 0;font-size:14.5px}
+.state{padding:40px 0;color:var(--muted)}
+.state.error{color:var(--danger)}
+footer{margin-top:48px;color:var(--muted);font-size:14px}
+@media (max-width:560px){.bar nav{margin-left:0}.grid{grid-template-columns:1fr}}
+
+.hero{text-align:center;padding:24px 0 36px}
+.hero .lede{margin:0 auto 24px}
+.hero .btn{height:52px;padding:0 26px;font-size:17px;border-radius:12px}
+.hero .meta{margin-top:12px}
+.card h2{font-size:1.2rem}
+.card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.card li{display:flex;justify-content:space-between;gap:12px;font-size:14.5px}
+.card li span{color:var(--muted);font-size:13px;white-space:nowrap}
+.card.mine{border-color:var(--accent)}
+pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto;font:13.5px/1.5 ui-monospace,Consolas,monospace}
+h3{margin:36px 0 8px}
 </style>
 </head>
 <body>
-<nav aria-label="Documentation">
-  <p class="brand">modapp</p><small>docs for v3.7.1</small>
-  <a href="#overview">Overview</a>
-  <a href="#install">Install</a>
-  <a href="#run">Run and build</a>
-  <a href="#layout">Project layout</a>
-  <a href="mods/"><strong>Get mods &rarr;</strong></a>
-  <a href="#manage">Managing mods</a>
-  <a href="#index">Mod index and modapp:// links</a>
-  <a href="#mods">Writing a mod</a>
-  <a href="#modapi">ModAPI</a>
-  <a href="#native">Native APIs and permissions</a>
-  <a href="#sitepermissions">Browser site permissions</a>
-  <a href="#bundled">The mods</a>
-  <a href="#updates">Updates</a>
-  <a href="#releases">Releases and CI</a>
-  <a href="#security">Security and trust</a>
-  <a href="#changelog">Changelog</a>
-  <a href="#status">About these docs</a>
-</nav>
+<header>
+  <div class="bar">
+    <a class="brand" href="./">modapp</a>
+    <nav aria-label="Site">
+      <a href="./" aria-current="page">Download</a>
+      <a href="docs/">Docs</a>
+      <a href="mods/">Mods</a>
+      <a href="https://github.com/XSamuraiCoder/modapp">GitHub</a>
+    </nav>
+  </div>
+</header>
 <main>
-<h1 id="overview">modapp</h1>
-<p class="lede">A lightweight Electron desktop app whose engine is genuinely bare: a top bar and an empty page. Everything you see, from the Home tab to the browser and the terminal, is a mod.</p>
-<div class="shell" aria-label="How the app is layered">
-  <div>modapp, loaded from local files (no web server)</div>
-  <div>Engine<span>bootstrap.js loads enabled mods and exposes ModAPI</span></div>
-  <div>Shell<span>site.js draws the top bar and an empty content area</span></div>
-  <div>Mods<span>register tabs and widgets, call native APIs through permissions</span></div>
-</div>
-<p>Since v2.0.0 modapp runs on a castLabs build of Electron (44.5.1+wvcus) so DRM sites such as Spotify can play inside the app. Windows and Linux packages are published; macOS is configured but not part of releases. Since v3.2.0 you can install, reorder and delete mods from Settings. Since v3.4.0 macOS builds (Apple Silicon and Intel) are released too.</p>
-<p class="note"><strong>v3.7.0:</strong> modapp now ships with only <strong>Core</strong> (the home page and Settings). Browser, Music, IDE, Calendar and Notes are installed from the <a href="#index">mod index</a>: from <strong>Settings, Mods, Get mods</strong>, from the home page on a fresh install, or with one click on the <a href="mods/">mod site</a>. If you're updating, mods you already have stay installed.</p>
-
-<h2 id="install">Install</h2>
-<p>Windows, macOS and Linux packages are on the <a href="https://github.com/XSamuraiCoder/modapp/releases/latest">latest release</a>. On Linux, one command picks the right one:</p>
-<pre><code>curl -fsSL https://xsamuraicoder.github.io/modapp/install.sh | sh</code></pre>
-<table>
-<tr><th>Your system</th><th>What it installs</th></tr>
-<tr><td>apt (Debian, Ubuntu, Mint, Pop!_OS, ...)</td><td>The <code>.deb</code>, with <code>sudo apt-get install</code>.</td></tr>
-<tr><td>dnf, yum or zypper (Fedora, RHEL, openSUSE, ...)</td><td>The <code>.rpm</code>.</td></tr>
-<tr><td>Anything else (Arch, Void, Gentoo, NixOS, Alpine, Slackware, ...)</td><td>The <code>tar.gz</code>, into <code>~/.local/opt/modapp</code> without root: an app menu entry, the <code>modapp://</code> link handler, the icon, and <code>~/.local/bin/modapp</code>.</td></tr>
-</table>
-<ul>
-<li>Options (after <code>| sh -s --</code>): <code>--tar</code> always uses the tar.gz, <code>--prefix DIR</code> installs it elsewhere, <code>--uninstall</code> removes a tar.gz install (settings and mods in <code>~/.config/modapp</code> are kept).</li>
-<li>Downloaded <code>modapp-&lt;version&gt;.tar.gz</code> yourself? Extract it and run <code>./install.sh</code> inside.</li>
-<li>Every release has a <code>.sha256</code> next to the tar.gz; the installer checks it.</li>
-<li>tar.gz installs update themselves from <strong>Settings, Updates</strong>, like the other builds. If the install folder isn't writable by you (for example under <code>/opt</code>), the update stops and says how to update instead.</li>
-<li>If your kernel doesn't allow unprivileged user namespaces, the installer prints the one <code>sudo</code> command that makes the sandbox helper work.</li>
-</ul>
-
-<h2 id="run">Run and build</h2>
-<pre><code>npm install
-npm start                 # launch in development
-npm test                  # node --test electron/*.test.js
-npm run build:windows     # NSIS installer
-npm run build:linux       # AppImage, deb, rpm, tar.gz</code></pre>
-<p>A development run loads mods from the project's <code>mods/</code> folder and keeps its settings, mod data and Chromium caches in <code>.dev-data/</code>, so it never touches an installed copy. It never offers updates. Set <code>MODAPP_DEBUG_WEBVIEW=1</code> for webview and DRM diagnostics.</p>
-<p>An installed app keeps its mods in a writable <code>userData/mods</code> folder. Only Core ships inside the app; it is copied there on every launch, so edits to Core are reset on the next start. Every other mod comes from the mod index and is left alone. All platforms use <code>electron/icon.png</code> (square PNG, at least 512&times;512) and electron-builder converts it.</p>
-
-<h2 id="layout">Project layout</h2>
-<table>
-<tr><th>Path</th><th>Purpose</th></tr>
-<tr><td><code>electron/main.js</code></td><td>Main process: windows, right-click menu, IPC handlers, permission checks, updater, terminals.</td></tr>
-<tr><td><code>electron/preload.js</code></td><td>The bridge exposed to the page as <code>electronAPI</code>.</td></tr>
-<tr><td><code>electron/mod-fs.js</code></td><td>Per-mod file sandbox, with tests in <code>electron/*.test.js</code>.</td></tr>
-<tr><td><code>electron/mod-manager.js</code></td><td>Installing (zip, folder, zip URL, GitHub), deleting and ordering mods. Needs <code>adm-zip</code>.</td></tr>
-<tr><td><code>electron/site-permissions.js</code></td><td>Per-site permissions, device pickers, screen sharing and content settings for web views.</td></tr>
-<tr><td><code>electron/downloads.js</code>, <code>guest-browsing.js</code></td><td>Downloads from web views, new-tab requests and browser shortcuts.</td></tr>
-<tr><td><code>build/linux/install.sh</code></td><td>The Linux installer. It ships inside the tar.gz, and a copy is served from this site as <code>install.sh</code>; keep them the same.</td></tr>
-<tr><td><code>electron/tarball-update.js</code></td><td>Updates tar.gz installs, which electron-updater can't: download, SHA-256 check, unpack, swap the folder after quitting.</td></tr>
-<tr><td><code>scripts/build-mod-index.js</code></td><td>Zips every mod except Core and writes <code>index.json</code>; <code>--publish</code> pushes it to the <code>index</code> branch.</td></tr>
-<tr><td><code>electron/update-notes.js</code></td><td>Fetches release notes from GitHub and converts HTML to markdown.</td></tr>
-<tr><td><code>public/js/bootstrap.js</code></td><td>The engine: loads mods, defines <code>ModAPI</code>.</td></tr>
-<tr><td><code>public/js/site.js</code></td><td>The bare site: top bar plus blank content.</td></tr>
-<tr><td><code>public/js/mods.js</code></td><td>Fallback mod manifest registry.</td></tr>
-<tr><td><code>mods/&lt;id&gt;/</code></td><td>The source of every official mod. Only <code>core</code> is packaged into the app (and is always enabled); the rest are published to the mod index.</td></tr>
-<tr><td><code>.dev-data/</code></td><td>Settings, mod data and caches of development runs (git-ignored).</td></tr>
-<tr><td><code>build/evs-sign.js</code></td><td>afterSign hook that VMP-signs Windows builds.</td></tr>
-<tr><td><code>index</code> branch</td><td>The mod index: <code>index.json</code> and <code>mods/&lt;id&gt;-&lt;version&gt;.zip</code>. Generated, never edited by hand.</td></tr>
-<tr><td><code>docs</code> branch</td><td>This site, published by GitHub Pages: the docs (<code>index.html</code>) and the mod site (<code>mods/index.html</code>).</td></tr>
-<tr><td><code>src-tauri/</code>, <code>scripts/</code></td><td>The retired Tauri backend (last used in v1.2.1) and helper scripts.</td></tr>
-</table>
-
-<h2 id="manage">Managing mods</h2>
-<p><strong>Settings, Mods</strong> lists every mod with On/Off, load-order and delete controls. Core is always first and cannot be moved, disabled or deleted. Changes apply when you close Settings, which reloads the app.</p>
-<p>Below it, <strong>Get mods</strong> lists the <a href="#index">mod index</a>: <strong>Install</strong> for mods you don't have, <strong>Update</strong> when the index has a newer version (<strong>Update all</strong> for several), <strong>Refresh</strong> and <strong>Mod site</strong>. A fresh install, with only Core, shows the same list on the home page; mods installed there load straight away.</p>
-<p><strong>Install from file or link&hellip;</strong> opens a pop-up with three sources:</p>
-<table>
-<tr><th>Source</th><th>Accepts</th></tr>
-<tr><td>Zip file</td><td>A <code>.zip</code> with <code>mod.json</code> at the top, or zipped as a single folder.</td></tr>
-<tr><td>Folder</td><td>A folder that contains <code>mod.json</code>.</td></tr>
-<tr><td>Zip URL</td><td>An https link to a <code>.zip</code>, or a GitHub repository: <code>owner/repo</code>, <code>github.com/owner/repo</code>, <code>/tree/&lt;branch&gt;</code> or <code>/releases/tag/&lt;tag&gt;</code>. For GitHub the mod must be at the top of the repository. Links to private network addresses are refused.</td></tr>
-</table>
-<ul>
-<li>You can also drop a <code>.zip</code> or a folder onto the Mods panel, and drag rows (or use the arrows) to change the load order. New mods go to the end.</li>
-<li>The id is the folder name (the zip's file name for a flat zip, the repository name for GitHub). <code>core</code> is reserved.</li>
-<li>Every install shows a native confirmation with the name, author, source and requested permissions. Installing over an existing id replaces it and keeps its saved data.</li>
-<li>Zips are unpacked to a temporary folder first. Entries that escape the folder are rejected, symlinks are skipped, and mods over 256 MB or 5,000 files are refused.</li>
-<li>Deleting removes the mod's folder and keeps its data. Install it again from Get mods whenever you like.</li>
-</ul>
-<table>
-<tr><th>In <code>userData</code></th><th>What it holds</th></tr>
-<tr><td><code>mods/&lt;id&gt;/</code></td><td>The installed mods.</td></tr>
-<tr><td><code>mods/.settings.json</code>, <code>.config.json</code></td><td>App settings, and which mods are on or off.</td></tr>
-<tr><td><code>mods/.order.json</code></td><td>The load order (Core is implicit).</td></tr>
-<tr><td><code>mod-data/&lt;id&gt;/</code></td><td>Files a mod saved. The only place a mod can write.</td></tr>
-</table>
-
-<h2 id="index">Mod index and modapp:// links</h2>
-<p>The mod index lives on the repository's <code>index</code> branch and is read from <code>https://raw.githubusercontent.com/XSamuraiCoder/modapp/index/index.json</code>:</p>
-<pre><code>{
-  "version": 1,
-  "updated": "2026-11-30T02:20:10.578Z",
-  "mods": [
-    { "id": "notes", "name": "Notes", "version": "1.1.0", "author": "modapp",
-      "description": "A floating notepad with tabs.", "icon": "sticky_note_2",
-      "permissions": ["fs.read", "fs.write"],
-      "file": "mods/notes-1.1.0.zip", "size": 5162, "sha256": "&hellip;" }
-  ]
-}</code></pre>
-<ul>
-<li><code>file</code> is relative to <code>index.json</code> and must be on the same host. The app downloads it, checks the <code>size</code> and <code>sha256</code>, and installs it under the index's <code>id</code> through the usual confirmation dialog listing the mod's permissions.</li>
-<li>A mod shows <strong>Update</strong> when the index's <code>version</code> is newer than the installed <code>mod.json</code> version, so bump <code>version</code> whenever you change a mod.</li>
-<li>The index is cached for five minutes; <strong>Refresh</strong> fetches it again. <code>MODAPP_MOD_INDEX=&lt;url&gt;</code> points the app at another index.</li>
-</ul>
-<h3>Publishing</h3>
-<pre><code>node scripts/build-mod-index.js            # build into dist-index/ to look at
-node scripts/build-mod-index.js --publish  # build, commit and push to the index branch</code></pre>
-<p>Every folder in <code>mods/</code> except <code>core</code> becomes <code>mods/&lt;id&gt;-&lt;version&gt;.zip</code> with <code>mod.json</code> at the top. The branch is rebuilt from scratch each time (it holds only the index), through a temporary git worktree, so your checkout is untouched.</p>
-<h3>modapp:// links</h3>
-<p>The installed app registers the <code>modapp</code> scheme. <code>modapp://install/&lt;id&gt;</code> (or <code>modapp://install?id=&lt;id&gt;</code>) opens modapp, or the window that is already running, and installs that mod from the index after you confirm. Links name an index id, never a download address, so a web page can't point the app at arbitrary code. The <a href="mods/">mod site</a> uses these links for its Install buttons.</p>
-<p>Development runs leave the scheme alone, so they never take links away from an installed copy. <code>MODAPP_PROTOCOL_DEV=1 npm start</code> registers the checkout instead, for testing links.</p>
-
-<h2 id="mods">Writing a mod</h2>
-<p>Create <code>mods/&lt;your-mod-id&gt;/</code> with a <code>mod.json</code>. The id is the folder name: letters, digits, <code>_</code> and <code>-</code>, up to 64 characters.</p>
-<pre><code>{
-  "name": "My Mod",
-  "version": "1.0.0",
-  "author": "you",
-  "description": "What it does",
-  "enabledByDefault": true,
-  "apis": ["api.js"],
-  "styles": ["style.css"],
-  "scripts": ["script.js"],
-  "permissions": ["net.fetch", "notifications.send"]
-}</code></pre>
-<table>
-<tr><th>Field</th><th>Meaning</th></tr>
-<tr><td><code>apis</code></td><td>Scripts loaded first, for every enabled mod, so other mods can use what they define.</td></tr>
-<tr><td><code>styles</code></td><td>Stylesheets, added after all <code>apis</code> have loaded.</td></tr>
-<tr><td><code>scripts</code></td><td>Loaded one after another in the load order, core first, so a mod can rely on earlier mods having run.</td></tr>
-<tr><td><code>permissions</code></td><td>Native capabilities the mod may use (see below). Without a permission the call is refused. Must be a list of strings.</td></tr>
-</table>
-<p>Asset paths must stay inside the mod's own folder: no absolute paths, no schemes or drive letters, and no <code>..</code> segments. Add <code>"icon"</code> (a Material Symbols name) to give the mod an icon on the mod site and in Get mods. To share a mod, zip the folder or push it to a GitHub repository with <code>mod.json</code> at the top; official mods go in <code>mods/</code> and are published to the index.</p>
-<p class="note"><strong>Scope:</strong> mod scripts are plain script tags that share one global scope. A top-level <code>const</code> or <code>let</code> with the same name in two mods (for example <code>MOD_ID</code>) is a SyntaxError that stops the second script entirely. Wrap each script in an <code>(function () { ... })();</code> block.</p>
-
-<h2 id="modapi">ModAPI</h2>
-<p>Every mod script runs with a global <code>ModAPI</code>.</p>
-<pre><code>ModAPI.registerTab({
-  id: 'my-tab', label: 'My Tab', icon: 'star',   // Material Symbols Outlined name
-  fullBleed: true,                                // no padding or max-width, fills the height
-  render(container) { container.textContent = 'Hello'; },
-});
-
-ModAPI.registerWidget({
-  id: 'my-widget', label: 'My Widget', icon: 'bolt',
-  center: false, draggable: true, overlay: false,
-  width: '420px', height: null, noChrome: false,
-  mount(container, close) { container.textContent = 'In a panel'; },
-});
-
-ModAPI.overrideTab('my-tab', (container) =&gt; { /* replace how a tab renders */ });
-ModAPI.onTabActivate('my-tab', (container) =&gt; { /* layer something on top */ });
-ModAPI.setIdentity({ title: 'My App', icon: '★' });
-ModAPI.registerSettingsSection({ id: 'mine', label: 'Mine', icon: 'tune', render(container) {} });
-ModAPI.setMarkdown(element, markdownText);   // safe markdown into an element</code></pre>
-<ul>
-<li><code>render</code> runs once, the first time a tab opens. After that the view is shown and hidden.</li>
-<li><code>overlay: true</code> dims the page and closes on click-outside or Esc. <code>center</code> plus <code>overlay</code> gives a settings-dialog look.</li>
-<li>The last mod to call <code>setIdentity</code> wins. <code>icon</code> may be text, an http or file URL, or a data image URL.</li>
-<li>A settings section can set <code>width</code> and <code>height</code>; the Settings window resizes to them while it is open.</li>
-<li><code>ModAPI.renderMarkdown(text)</code> returns escaped HTML. Links are limited to http, https and mailto and open in the system browser.</li>
-<li><code>window.Icon(name, { size, color, title })</code> builds a Material Symbols icon element.</li>
-</ul>
-
-<h2 id="native">Native APIs and permissions</h2>
-<p>Desktop mods reach the operating system through <code>ModAPI.native</code>. Each call runs as the mod that made it, and the main process checks that mod's manifest before doing anything.</p>
-<table>
-<tr><th>API</th><th>Permission</th><th>Notes</th></tr>
-<tr><td><code>fs</code>: <code>ensureDir</code>, <code>readFile</code>, <code>readBytes</code>, <code>writeFile</code>, <code>writeBytes</code>, <code>readDir</code>, <code>exists</code>, <code>resolvePath</code>, <code>toFileUrl</code>, <code>removeFile</code>, <code>removeDir</code>, <code>move</code></td><td>none</td><td>Relative paths inside the mod's own data folder only, so no permission is needed. Absolute paths and <code>..</code> are rejected, symlinks are resolved, 4 GiB quota per mod, reads capped at 256 MiB. Older manifests may still list <code>fs.*</code> names; they are accepted and ignored.</td></tr>
-<tr><td><code>shell.run(command, cwd)</code></td><td><code>shell.run</code></td><td>Runs through the system shell, in a folder inside the mod's data folder. 30 second timeout, 1 MiB of output.</td></tr>
-<tr><td><code>net.fetch(url)</code></td><td><code>net.fetch</code></td><td>Fetches from the main process, text only, 1 MiB. Redirects are followed and every hop must be a public address. Used by the Calendar for ICS feeds and by Music for Deezer and Apple Music track lists.</td></tr>
-<tr><td><code>notifications.send(title, body)</code></td><td><code>notifications.send</code></td><td>Native desktop notification. At most 10 a minute per mod.</td></tr>
-<tr><td><code>dialog</code>: <code>pickFolder</code>, <code>pickFiles</code>, <code>pickSaveFile</code></td><td><code>dialog.pick</code></td><td>Cancelling resolves to null or an empty list.</td></tr>
-<tr><td><code>pty</code>: <code>shells</code>, <code>open</code>, <code>write</code>, <code>resize</code></td><td><code>pty.access</code></td><td>Real pseudo-terminals through node-pty. <code>open</code> returns <code>{ session, label, close }</code>. Up to 16 sessions per mod.</td></tr>
-<tr><td><code>webview</code></td><td><code>webview.access</code></td><td>Embedded pages, http and https only. Each mod gets its own cookie partition.</td></tr>
-<tr><td><code>settings</code>: <code>read</code>, <code>write</code></td><td><code>settings.read</code>, <code>settings.write</code></td><td>App settings, used by Core.</td></tr>
-<tr><td><code>mods</code>: <code>list</code>, <code>toggle</code></td><td><code>mods.toggle</code> to toggle</td><td>Enable or disable a mod.</td></tr>
-<tr><td><code>electronAPI.forMod(id).mods</code>: <code>install</code>, <code>installPath</code>, <code>installUrl</code>, <code>index</code>, <code>installFromIndex</code>, <code>openSite</code>, <code>remove</code>, <code>reorder</code></td><td><code>mods.manage</code></td><td>Used by Core's Mods panel. <code>index(force)</code> returns the mod index with each mod's state (<code>available</code>, <code>installed</code>, <code>update</code>). Installs and deletes are confirmed in a native dialog, so a mod cannot change what is installed silently.</td></tr>
-<tr><td><code>sitePermissions</code>, <code>downloads</code></td><td><code>site.permissions</code>, <code>downloads</code></td><td>Read and change per-site settings, clear site data; list and control downloads. Used by the Browser.</td></tr>
-</table>
-<pre><code>const fs = ModAPI.native.fs;
-await fs.writeFile('notes/today.txt', 'hello');
-const text = await fs.readFile('notes/today.txt');
-
-const term = await ModAPI.native.pty.open({ cols: 80, rows: 24,
-  onData: (chunk) =&gt; console.log(chunk), onExit: (code) =&gt; console.log(code) });
-await term.close();</code></pre>
-<p>The preload bridge also exposes <code>electronAPI.openExternal(url)</code> (http, https, mailto) and <code>electronAPI.onUpdateProgress(callback)</code>, which returns an unsubscribe function.</p>
-
-<h2 id="sitepermissions">Browser site permissions</h2>
-<p>Web pages in any mod's web view (Browser tabs, Music's Streaming view, sign-in popups) get Chrome-style site permissions. Choices are kept per site and can be changed from the lock icon in the Browser's address bar or on its Site settings page; <strong>All permissions</strong> shows the full list.</p>
-<table>
-<tr><th>Default</th><th>Settings</th></tr>
-<tr><td>Ask</td><td>Camera, microphone, location, notifications, MIDI (and full MIDI control), clipboard read, idle detection, window management, opening apps, file editing, local fonts, <strong>devices on your local network</strong>, <strong>apps and services on this device</strong> (localhost), automatic full screen, scrolling and zooming shared tabs, keeping your computer awake, AR, VR, hand tracking, NFC, smart cards, web app installation, web printing, automatic downloads (a page's second download asks).</td></tr>
-<tr><td>Allow</td><td>Motion sensors, background sync, payment handlers, keeping the screen on, third-party sign-in cookies, persistent storage, mouse lock, keyboard lock, sound, pop-ups, JavaScript, images.</td></tr>
-</table>
-<p>Blocking Sound mutes the site straight away. Blocking JavaScript or Images adds a Content-Security-Policy to the site's pages (and the frames inside them) from the next load. Blocking Pop-ups refuses every pop-up the site opens, including sign-in pop-ups. USB, serial, HID and Bluetooth devices use a picker, and only devices you pick are remembered.</p>
-
-<h2 id="bundled">The mods</h2>
-<p>Core ships with the app. Everything else is on the <a href="mods/">mod site</a> and in <strong>Settings, Mods, Get mods</strong>.</p>
-<table>
-<tr><th>Mod</th><th>What it does</th><th>Permissions</th></tr>
-<tr><td>Core (built in)</td><td>Home page, Settings (theme presets, per-variable colors, mods panel with Get mods, updates), markdown renderer, settings sections for other mods. Always on.</td><td>settings.read, settings.write, mods.toggle, mods.manage</td></tr>
-<tr><td>Browser</td><td>Tabbed browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and shortcuts. Background tabs sleep to stay light.</td><td>webview.access, webview.browser_session, site.permissions, downloads</td></tr>
-<tr><td>Music</td><td>Library with playlists and system media controls. Downloads from Spotify (spotDL, with in-app Spotify sign-in), and from YouTube, YouTube Music, SoundCloud, Bandcamp, Mixcloud and more (yt-dlp); Deezer and Apple Music links are matched song by song on YouTube Music. Streaming view for Spotify, Apple Music, YouTube Music and Amazon Music.</td><td>webview.access, webview.browser_session, shell.run, pty.access, dialog.pick, net.fetch</td></tr>
-<tr><td>IDE</td><td>VS Code-style editor (Monaco, offline) with explorer, search, Git, terminals, and <code>.vsix</code> themes, snippets and languages.</td><td>shell.run, pty.access, dialog.pick, workspace.access</td></tr>
-<tr><td>Calendar</td><td>Month, week, day and agenda views, ICS subscriptions with offline cache, manual and recurring events, notifications.</td><td>net.fetch, notifications.send</td></tr>
-<tr><td>Notes</td><td>Floating tabbed notepad. Notes autosave and return next launch.</td><td>none</td></tr>
-</table>
-
-<h2 id="updates">Updates</h2>
-<p>modapp updates itself with <code>electron-updater</code> from published GitHub releases (drafts are never offered).</p>
-<ul>
-<li>On startup, and from <strong>Settings, Updates</strong>, an in-app dialog shows the version change, date and the release notes rendered as markdown.</li>
-<li><strong>Install and restart</strong> downloads with a progress bar, then restarts. <strong>Later</strong> closes the dialog; <strong>View on GitHub</strong> opens the release page.</li>
-<li>The startup pop-up can be switched off (<strong>Show update pop-up</strong>). A small notice then appears in the bottom-right corner, and also after you pick <strong>Later</strong>. Click it to reopen the dialog.</li>
-<li>Release notes come from the GitHub release body for tag <code>v&lt;version&gt;</code>. If GitHub is unreachable, the updater's own text is used.</li>
-</ul>
-
-<h2 id="releases">Releases and CI</h2>
-<ol>
-<li>Set the same version in <code>package.json</code> and the tag. The workflow refuses a tag that does not match.</li>
-<li>Push a <code>v*</code> tag. GitHub Actions runs the tests, then builds Windows (NSIS) and Linux (AppImage, deb, rpm).</li>
-<li>Packages are attached to a draft release. Write the notes in markdown (kept in <code>release-notes/v&lt;version&gt;.md</code>), then publish it. Users are offered the update only after that.</li>
-<li>If any mod changed, bump its <code>version</code> and run <code>node scripts/build-mod-index.js --publish</code>. Mods update independently of app releases.</li>
-</ol>
-<p>Windows builds are VMP-signed through castLabs EVS in the <code>afterSign</code> hook, which needs the <code>EVS_ACCOUNT_NAME</code> and <code>EVS_PASSWD</code> repository secrets. Builds are not Authenticode-signed yet, so Windows SmartScreen may warn on first run. On Linux, a newly installed Widevine component needs a restart, so the app restarts itself once after installing it.</p>
-
-<h2 id="security">Security and trust</h2>
-<p class="note">Mods are fully trusted code. Permissions limit what an honest mod can reach and make mistakes visible. They are not a sandbox against a hostile mod, so install only mods you trust.</p>
-<ul>
-<li>Mod ids and asset paths are validated, and each mod's files and data live in separate folders.</li>
-<li>Mods from the index are checked against the index's size and SHA-256 before they are unpacked, and <code>modapp://</code> links can only name a mod in the index.</li>
-<li>Installs show the mod's permissions in a native dialog first. Zip contents are checked for path escapes, symlinks and size, and download links refuse private network addresses.</li>
-<li>Webviews load only http and https pages, with separate storage per mod.</li>
-<li>Rendered markdown escapes all text first, so release notes cannot run script.</li>
-<li>Installing an update does not need a native confirmation, so any installed mod can start one.</li>
-</ul>
-
-<h2 id="changelog">Changelog</h2>
-<table>
-<tr><th>Version</th><th>Date</th><th>Highlights</th></tr>
-<tr><td>3.7.1</td><td>Nov 29</td><td>Linux <code>tar.gz</code> builds for distros without deb or rpm, the <code>install.sh</code> one-line installer, and in-app updates for tar.gz installs.</td></tr>
-<tr><td>3.7.0</td><td>Nov 29</td><td>Only Core ships with the app; the other mods move to the mod index, with Get mods in Settings and on the home page, updates, the <a href="mods/">mod site</a> and <code>modapp://install</code> links. Chrome-style site permissions (local network and apps on this device, sensors, fonts, sound, pop-ups, JavaScript, images, automatic downloads and more). Music: downloads from YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more through yt-dlp, and a working in-app Spotify sign-in.</td></tr>
-<tr><td>3.6.0</td><td>Nov 28</td><td>Rebuilt IDE on Monaco. Browser downloads, site permissions and device pickers.</td></tr>
-<tr><td>3.5.1</td><td>Nov 28</td><td>Browser sign-in fixes: sign-in pages in an in-app popup, Google sign-in.</td></tr>
-<tr><td>3.5.0</td><td>Nov 27</td><td>New Music mod (playlists, system media controls, spotDL downloads). Browser new tab page, in-app popups, live reload.</td></tr>
-<tr><td>3.4.0</td><td>Oct 22</td><td>macOS builds (Apple Silicon and Intel). Terminal improvements.</td></tr>
-<tr><td>3.3.0</td><td>Oct 11</td><td>Music playback runs on a queue.</td></tr>
-<tr><td>3.2.0</td><td>Oct 6</td><td>Install mods from a zip, folder, zip URL or GitHub repository. Drag and drop to install and reorder. Delete mods. Core always loads first. Bigger Mods tab.</td></tr>
-<tr><td>3.1.1</td><td>Oct 6</td><td>Opening Settings no longer hides the browser webview; audio and video keep playing.</td></tr>
-<tr><td>3.1.0</td><td>Oct 6</td><td>Menu bar replaced by a right-click menu. One PNG icon for all platforms. Linux restarts once after installing Widevine.</td></tr>
-<tr><td>3.0.1</td><td>Oct 6</td><td>Update pop-up can be turned off. Bundled mods live in the writable data folder.</td></tr>
-<tr><td>3.0.0</td><td>Oct 5</td><td>Security fixes V1 to V9. Login removed. Mods must use their assigned ids for permission calls. Electron 44.5.1.</td></tr>
-<tr><td>2.2.0</td><td>Oct 4</td><td>In-app update dialog with markdown release notes.</td></tr>
-<tr><td>2.1.0</td><td>Oct 4</td><td>Browser tabs with sleeping tabs. New Notes mod. New Browser and Music layouts.</td></tr>
-<tr><td>2.0.0</td><td>Oct 3</td><td>Moved from Tauri to Electron. Widevine DRM, electron-updater, automated releases.</td></tr>
-<tr><td>1.2.1</td><td>Sep 25</td><td>Updater wired into the UI. Packages no longer ship an empty mods folder.</td></tr>
-<tr><td>1.2.0</td><td>Sep 25</td><td>Theme presets and per-variable colors. Login leftovers removed.</td></tr>
-<tr><td>1.1.0</td><td>Sep 24</td><td>Calendar mod.</td></tr>
-<tr><td>1.0.0</td><td>Sep 18</td><td>First release, built on Tauri.</td></tr>
-</table>
-
-<h2 id="status">About these docs</h2>
-<p>Updated on Nov 29, 2026, for v3.7.1. This page is the reference; the repository README is a short summary.</p>
-<footer>Source: <a href="https://github.com/XSamuraiCoder/modapp">github.com/XSamuraiCoder/modapp</a>. Releases: <a href="https://github.com/XSamuraiCoder/modapp/releases">github.com/XSamuraiCoder/modapp/releases</a>. Mods: <a href="mods/">the mod site</a>.</footer>
+  <div class="hero">
+    <h1>Download modapp</h1>
+    <p class="lede">A desktop app that starts as a blank page. Add a browser, music, an editor, messaging and more as mods.</p>
+    <a class="btn primary" id="main-button" href="https://github.com/XSamuraiCoder/modapp/releases/latest">Download the latest release</a>
+    <div class="meta" id="version">Free for Linux, Windows and macOS</div>
+  </div>
+  <div class="grid" id="systems"></div>
+  <h3>Linux, in one command</h3>
+  <pre>curl -fsSL https://xsamuraicoder.github.io/modapp/install.sh | sh</pre>
+  <p class="meta">Uses the .deb or .rpm where it can, and the tar.gz everywhere else. <a href="docs/install.html">Options and details</a></p>
+  <p class="note">Windows builds are not Authenticode-signed yet, so SmartScreen may warn on the first run: choose <b>More info</b>, then <b>Run anyway</b>.</p>
+  <footer>Looking for an older version? See <a href="https://github.com/XSamuraiCoder/modapp/releases">all releases</a>.</footer>
 </main>
+<script>
+(() => {
+  const REPO = 'https://github.com/XSamuraiCoder/modapp/releases';
+  const SYSTEMS = [
+    { id: 'windows', name: 'Windows', files: [[/^modapp-Setup-.*\.exe$/, 'Installer (.exe)']] },
+    { id: 'mac', name: 'macOS', files: [[/-mac-arm64\.dmg$/, 'Apple Silicon (.dmg)'], [/-mac-x64\.dmg$/, 'Intel (.dmg)']] },
+    { id: 'linux', name: 'Linux', files: [[/\.AppImage$/, 'AppImage'], [/_amd64\.deb$/, 'Debian, Ubuntu (.deb)'], [/\.x86_64\.rpm$/, 'Fedora, openSUSE (.rpm)'], [/\.tar\.gz$/, 'Other distributions (.tar.gz)']] },
+  ];
+  const ua = navigator.userAgent;
+  const mine = /Windows/.test(ua) ? 'windows' : /Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) ? 'mac' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const grid = document.getElementById('systems');
+
+  function draw(release) {
+    const assets = release?.assets || [];
+    grid.replaceChildren(...SYSTEMS.map((system) => {
+      const card = el('article', system.id === mine ? 'card mine' : 'card');
+      const list = el('ul');
+      for (const [pattern, label] of system.files) {
+        const asset = assets.find((a) => pattern.test(a.name));
+        const item = el('li');
+        const link = el('a', '', label);
+        link.href = asset ? asset.browser_download_url : `${REPO}/latest`;
+        item.append(link);
+        if (asset) item.append(el('span', '', `${Math.round(asset.size / 1048576)} MB`));
+        list.append(item);
+      }
+      card.append(el('h2', '', system.name), list);
+      return card;
+    }));
+    const best = SYSTEMS.find((s) => s.id === mine);
+    if (!best || !release) return;
+    // A Mac doesn't reliably say which chip it has, so it picks from the list instead.
+    const asset = assets.find((a) => best.files[0][0].test(a.name));
+    const button = document.getElementById('main-button');
+    if (asset && mine !== 'mac') { button.href = asset.browser_download_url; button.textContent = `Download for ${best.name}`; }
+    else if (mine === 'mac') { button.href = '#systems'; button.textContent = 'Download for macOS'; }
+    document.getElementById('version').textContent = `Version ${release.tag_name.replace(/^v/, '')}`;
+  }
+
+  draw(null);
+  fetch('https://api.github.com/repos/XSamuraiCoder/modapp/releases/latest')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((release) => { if (release) draw(release); })
+    .catch(() => { /* the links already point at the latest release page */ });
+})();
+</script>
 </body>
 </html>

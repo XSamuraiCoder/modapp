@@ -1,0 +1,256 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Changelog &mdash; modapp 3.9.2 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/wrap.css?v=c837d957" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=76da5595"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="Security and trust" href="security.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            modapp
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using modapp</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1"><a class="reference internal" href="managing-mods.html">Managing mods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="the-mods.html">The mods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="site-permissions.html">Browser site permissions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="updates.html">Updates</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="updates.html#mods">Mods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="updates.html#the-app">The app</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Writing mods</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="writing-mods.html">Writing a mod</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#icons">Icons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing-mods.html#theme">Theme</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="modapi.html">ModAPI</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="modapi.html#home-widgets">Home widgets</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="native-apis.html">Native APIs and permissions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="native-apis.html#folders-the-user-picks">Folders the user picks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-apis.html#separate-web-sessions">Separate web sessions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="mod-index.html">Mod index and modapp:// links</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="mod-index.html#publishing">Publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mod-index.html#modapp-links">modapp:// links</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">The project</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="development.html">Development</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="development.html#run-and-build">Run and build</a></li>
+<li class="toctree-l2"><a class="reference internal" href="development.html#project-layout">Project layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="development.html#releases-and-ci">Releases and CI</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="security.html">Security and trust</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#dec-13">3.9.2 (Dec 13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id1">3.9.0 (Dec 13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nov-29">3.7.1 (Nov 29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">3.7.0 (Nov 29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nov-28">3.6.0 (Nov 28)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">3.5.1 (Nov 28)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nov-27">3.5.0 (Nov 27)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#oct-22">3.4.0 (Oct 22)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#oct-11">3.3.0 (Oct 11)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#oct-6">3.2.0 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">3.1.1 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">3.1.0 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">3.0.1 (Oct 6)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#oct-5">3.0.0 (Oct 5)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#oct-4">2.2.0 (Oct 4)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">2.1.0 (Oct 4)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#oct-3">2.0.0 (Oct 3)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sep-25">1.2.1 (Sep 25)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">1.2.0 (Sep 25)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sep-24">1.1.0 (Sep 24)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sep-18">1.0.0 (Sep 18)</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">modapp</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Changelog</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/changelog.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="changelog">
+<h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading"></a></h1>
+<section id="dec-13">
+<h2>3.9.2 (Dec 13)<a class="headerlink" href="#dec-13" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">icon.png</span></code> as a mod’s picture; simple symbols back on the tabs.</p>
+</section>
+<section id="id1">
+<h2>3.9.0 (Dec 13)<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
+<p>Home widgets, mod icons, new Mods and Download tabs, smart refresh, one theme everywhere, and Core updates from the index.</p>
+</section>
+<section id="nov-29">
+<h2>3.7.1 (Nov 29)<a class="headerlink" href="#nov-29" title="Link to this heading"></a></h2>
+<p>Linux <code class="docutils literal notranslate"><span class="pre">tar.gz</span></code> builds for distros without deb or rpm, the <code class="docutils literal notranslate"><span class="pre">install.sh</span></code> one-line installer, and in-app updates for tar.gz installs.</p>
+</section>
+<section id="id2">
+<h2>3.7.0 (Nov 29)<a class="headerlink" href="#id2" title="Link to this heading"></a></h2>
+<p>Only Core ships with the app; the other mods move to the mod index, with Get mods in Settings and on the home page, updates, the <a class="reference external" href="https://xsamuraicoder.github.io/modapp/mods/">mod site</a> and <code class="docutils literal notranslate"><span class="pre">modapp://install</span></code> links. Chrome-style site permissions (local network and apps on this device, sensors, fonts, sound, pop-ups, JavaScript, images, automatic downloads and more). Music: downloads from YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more through yt-dlp, and a working in-app Spotify sign-in.</p>
+</section>
+<section id="nov-28">
+<h2>3.6.0 (Nov 28)<a class="headerlink" href="#nov-28" title="Link to this heading"></a></h2>
+<p>Rebuilt IDE on Monaco. Browser downloads, site permissions and device pickers.</p>
+</section>
+<section id="id3">
+<h2>3.5.1 (Nov 28)<a class="headerlink" href="#id3" title="Link to this heading"></a></h2>
+<p>Browser sign-in fixes: sign-in pages in an in-app popup, Google sign-in.</p>
+</section>
+<section id="nov-27">
+<h2>3.5.0 (Nov 27)<a class="headerlink" href="#nov-27" title="Link to this heading"></a></h2>
+<p>New Music mod (playlists, system media controls, spotDL downloads). Browser new tab page, in-app popups, live reload.</p>
+</section>
+<section id="oct-22">
+<h2>3.4.0 (Oct 22)<a class="headerlink" href="#oct-22" title="Link to this heading"></a></h2>
+<p>macOS builds (Apple Silicon and Intel). Terminal improvements.</p>
+</section>
+<section id="oct-11">
+<h2>3.3.0 (Oct 11)<a class="headerlink" href="#oct-11" title="Link to this heading"></a></h2>
+<p>Music playback runs on a queue.</p>
+</section>
+<section id="oct-6">
+<h2>3.2.0 (Oct 6)<a class="headerlink" href="#oct-6" title="Link to this heading"></a></h2>
+<p>Install mods from a zip, folder, zip URL or GitHub repository. Drag and drop to install and reorder. Delete mods. Core always loads first. Bigger Mods tab.</p>
+</section>
+<section id="id4">
+<h2>3.1.1 (Oct 6)<a class="headerlink" href="#id4" title="Link to this heading"></a></h2>
+<p>Opening Settings no longer hides the browser webview; audio and video keep playing.</p>
+</section>
+<section id="id5">
+<h2>3.1.0 (Oct 6)<a class="headerlink" href="#id5" title="Link to this heading"></a></h2>
+<p>Menu bar replaced by a right-click menu. One PNG icon for all platforms. Linux restarts once after installing Widevine.</p>
+</section>
+<section id="id6">
+<h2>3.0.1 (Oct 6)<a class="headerlink" href="#id6" title="Link to this heading"></a></h2>
+<p>Update pop-up can be turned off. Bundled mods live in the writable data folder.</p>
+</section>
+<section id="oct-5">
+<h2>3.0.0 (Oct 5)<a class="headerlink" href="#oct-5" title="Link to this heading"></a></h2>
+<p>Security fixes V1 to V9. Login removed. Mods must use their assigned ids for permission calls. Electron 44.5.1.</p>
+</section>
+<section id="oct-4">
+<h2>2.2.0 (Oct 4)<a class="headerlink" href="#oct-4" title="Link to this heading"></a></h2>
+<p>In-app update dialog with markdown release notes.</p>
+</section>
+<section id="id7">
+<h2>2.1.0 (Oct 4)<a class="headerlink" href="#id7" title="Link to this heading"></a></h2>
+<p>Browser tabs with sleeping tabs. New Notes mod. New Browser and Music layouts.</p>
+</section>
+<section id="oct-3">
+<h2>2.0.0 (Oct 3)<a class="headerlink" href="#oct-3" title="Link to this heading"></a></h2>
+<p>Moved from Tauri to Electron. Widevine DRM, electron-updater, automated releases.</p>
+</section>
+<section id="sep-25">
+<h2>1.2.1 (Sep 25)<a class="headerlink" href="#sep-25" title="Link to this heading"></a></h2>
+<p>Updater wired into the UI. Packages no longer ship an empty mods folder.</p>
+</section>
+<section id="id8">
+<h2>1.2.0 (Sep 25)<a class="headerlink" href="#id8" title="Link to this heading"></a></h2>
+<p>Theme presets and per-variable colors. Login leftovers removed.</p>
+</section>
+<section id="sep-24">
+<h2>1.1.0 (Sep 24)<a class="headerlink" href="#sep-24" title="Link to this heading"></a></h2>
+<p>Calendar mod.</p>
+</section>
+<section id="sep-18">
+<h2>1.0.0 (Sep 18)<a class="headerlink" href="#sep-18" title="Link to this heading"></a></h2>
+<p>First release, built on Tauri.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="security.html" class="btn btn-neutral float-left" title="Security and trust" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, XSamuraiCoder.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
