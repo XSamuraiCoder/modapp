@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated": "2026-12-15T00:47:59.694Z",
+  "updated": "2026-12-15T04:02:38.502Z",
   "mods": [
     {
       "id": "browser",
       "name": "Browser",
-      "version": "1.3.1",
+      "version": "1.4.0",
       "author": "modapp",
       "description": "A tabbed web browser: new tab page, bookmarks, downloads, find in page, zoom, site permissions and keyboard shortcuts. Background tabs are kept light so many tabs stay fast.",
       "icon": "language",
@@ -23,9 +23,9 @@
         "site.permissions",
         "downloads"
       ],
-      "file": "mods/browser-1.3.1.zip",
-      "size": 24901,
-      "sha256": "4e11b82d6d697d4bc25cb96816a94692b59d072ef07fb630e7319479368e1dc3"
+      "file": "mods/browser-1.4.0.zip",
+      "size": 25928,
+      "sha256": "612ac6e8a424d53013d1bbd4533fe91e760c5debec4d8bf4ca941415d60bc0a7"
     },
     {
       "id": "calendar",
@@ -48,7 +48,7 @@
     {
       "id": "core",
       "name": "Core",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "author": "modapp",
       "description": "Home page and Settings.",
       "icon": "",
@@ -62,14 +62,39 @@
         "mods.toggle",
         "mods.manage"
       ],
-      "file": "mods/core-1.1.2.zip",
-      "size": 30774,
-      "sha256": "f429c0371d25f8a33dc50f3eea3c298e7eb6cd9bd7ea21a22259f3c96a9e4fb7"
+      "file": "mods/core-1.1.3.zip",
+      "size": 30829,
+      "sha256": "dd25e1d9583feae08ecbfeeb835e09e0a62c25afe550d550672f25594815d0ee"
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "version": "1.5.1",
+      "author": "modapp",
+      "description": "A file manager for your folders, Google Drive and OneDrive, with search across the whole computer. Copy and move between them with progress.",
+      "icon": "folder",
+      "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMmRkNGJmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGU3NDkwIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTMgMjBhNCA0IDAgMCAxIDQtNGgxMGw1IDVoMTVhNCA0IDAgMCAxIDQgNHYxOWE0IDQgMCAwIDEtNCA0SDE3YTQgNCAwIDAgMS00LTR6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTEzIDI5aDM4IiBzdHJva2U9IiMwZTc0OTAiIHN0cm9rZS13aWR0aD0iMi41IiBvcGFjaXR5PSIuMzUiLz48L3N2Zz4K",
+      "color": "#14a3a8",
+      "minApp": "3.9.0",
+      "permissions": [
+        "fs.ensure_dir",
+        "fs.read",
+        "fs.write",
+        "fs.move",
+        "fs.remove",
+        "shell.run",
+        "pty.access",
+        "workspace.access",
+        "dialog.pick"
+      ],
+      "file": "mods/files-1.5.1.zip",
+      "size": 29309,
+      "sha256": "f39906d5fa7386fe562ca24e5d9cbb6139501856400d4304d02e74905ef4357b"
     },
     {
       "id": "ide",
       "name": "IDE",
-      "version": "2.1.1",
+      "version": "2.2.0",
       "author": "modapp",
       "description": "A VS Code-style code editor (Monaco, bundled offline) with explorer, search, Git, terminal, and declarative .vsix themes, icon themes, snippets and languages.",
       "icon": "terminal",
@@ -84,9 +109,9 @@
         "fs.ensure_dir",
         "fs.remove"
       ],
-      "file": "mods/ide-2.1.1.zip",
-      "size": 3105978,
-      "sha256": "e73244e5d01f78914a2337d3847796c862633fc1b06870ffd0c8938e7b80153a"
+      "file": "mods/ide-2.2.0.zip",
+      "size": 3107378,
+      "sha256": "d3c935edf1c620ae000f565eacbe93793e584f2ee98fd21cfc1a82fc54b66c4d"
     },
     {
       "id": "modapp-messaging",
@@ -111,7 +136,7 @@
     {
       "id": "music",
       "name": "Music",
-      "version": "3.0.2",
+      "version": "3.1.0",
       "author": "modapp",
       "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads (the tools are fetched for you) from Spotify, YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
       "icon": "music_note",
@@ -133,9 +158,9 @@
         "dialog.pick",
         "net.fetch"
       ],
-      "file": "mods/music-3.0.2.zip",
-      "size": 104194,
-      "sha256": "214da62114d1937789f4567e1ab23e73a05d5a23325d79c31a44200185f521ea"
+      "file": "mods/music-3.1.0.zip",
+      "size": 105280,
+      "sha256": "6883cfc2acc6ba6cd075d59a9894d73b1cee341a34d6f49cf58cd17cfdd1ba9b"
     },
     {
       "id": "notes",
