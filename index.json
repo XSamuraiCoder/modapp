@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T04:42:40.250Z",
+  "updated": "2026-12-15T04:43:52.281Z",
   "mods": [
     {
       "id": "browser",
@@ -48,23 +48,25 @@
     {
       "id": "core",
       "name": "Core",
-      "version": "1.1.4",
+      "version": "1.2.1",
       "author": "modapp",
       "description": "Home page and Settings.",
       "icon": "",
       "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNWI4ZGVmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzM0NmE4Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSIuNzUiIHk9Ii43NSIgd2lkdGg9IjYyLjUiIGhlaWdodD0iNjIuNSIgcng9IjE0LjI1IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE1IDMwIDMyIDE2bDE3IDE0Ii8+PHBhdGggZD0iTTIwIDI4djIwaDI0VjI4Ii8+PC9nPjxyZWN0IHg9IjI3IiB5PSIzNSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K",
       "color": "#5b8def",
-      "minApp": "3.9.0",
+      "minApp": "3.9.3",
+      "dependencies": {},
       "permissions": [
         "settings.read",
         "settings.write",
         "fs.ensure_dir",
         "mods.toggle",
-        "mods.manage"
+        "mods.manage",
+        "app.icon"
       ],
-      "file": "mods/core-1.1.4.zip",
-      "size": 30912,
-      "sha256": "61e99750ac7c339ff47ec106770483615a6af348642abc3c1597eccedaa56e88"
+      "file": "mods/core-1.2.1.zip",
+      "size": 31774,
+      "sha256": "ee2c0aa4031ea6357078d47aa0b292f6b9100988a688dd9d7d0a7465ba933359"
     },
     {
       "id": "files",
