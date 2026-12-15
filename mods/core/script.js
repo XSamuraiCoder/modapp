@@ -232,7 +232,7 @@ async function showGetStarted(container) {
   section.hidden = false;
   const box = section.querySelector('.store-box');
   const install = async (ids) => {
-    for (const id of ids) {
+    for (const id of coreLast(ids)) {
       try {
         const result = await window.appAPI.installModFromIndex(id);
         if (result?.canceled) break;
@@ -249,8 +249,8 @@ async function showGetStarted(container) {
 
 // ---------------- Mod index ("Get mods") ----------------
 // Only core ships with modapp; everything else comes from the mod index (the repository's `index` branch).
-// Shared by Settings → Mods and the home page. `install(ids)` installs those mods (each one is confirmed
-// in a dialog listing its permissions) and redraws.
+// Shared by Settings → Mods and the home page. `install(ids)` installs those mods and redraws. The app shows
+// a dialog listing permissions for a new mod, or an update that wants more of them.
 
 // A mod's tile: its own image, or a symbol on a tint of its colour.
 function modIconHtml(mod) {
@@ -259,6 +259,9 @@ function modIconHtml(mod) {
     ? `<span class="mod-badge image" style="--mod-color:${color}" aria-hidden="true"><img src="${escapeHtml(mod.iconUrl)}" alt="" draggable="false"></span>`
     : `<span class="mod-badge" style="--mod-color:${color}" aria-hidden="true">${escapeHtml(mod.icon || 'extension')}</span>`;
 }
+
+// Core goes last: updating it reloads the window, which would cut off the updates after it.
+const coreLast = (ids) => [...ids].sort((a, b) => (a === 'core') - (b === 'core'));
 
 function storeRowsHtml(mods) {
   return mods.map((m) => `
@@ -953,7 +956,7 @@ async function renderModsSection(container, notice = '', noticeIsError = false) 
     fillModStore(container.querySelector('.store-box'), {
       install: (ids) => run(async () => {
         const results = [];
-        for (const id of ids) {
+        for (const id of coreLast(ids)) {
           const result = await window.appAPI.installModFromIndex(id);
           if (result?.canceled) break;
           results.push(result);

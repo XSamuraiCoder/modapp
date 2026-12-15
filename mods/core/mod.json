@@ -2,7 +2,7 @@
   "iconFile": "icon.svg",
   "color": "#5b8def",
   "name": "Core",
-  "version": "1.1.1",
+  "version": "1.1.4",
   "minApp": "3.9.0",
   "author": "modapp",
   "description": "Home page and Settings.",

@@ -457,6 +457,18 @@ body.reduce-motion *::after {
 
 .settings-field-wrap:last-child { border-bottom: none; }
 
+/* Dropdowns in any mod's settings section. */
+.settings-field select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+}
+.settings-field select:disabled { opacity: 0.6; }
+
 .settings-field {
   display: flex;
   align-items: center;
@@ -988,3 +1000,19 @@ body.reduce-motion *::after {
 .floating-widget > .settings-layout,
 .floating-widget .settings-layout { flex: 1; min-height: 0; margin-bottom: -18px; }
 .settings-layout .settings-content { max-height: none; }
+
+/* ---------------- topbar ---------------- */
+/* The app's own topbar has a fixed background and a different dot colour per tab. These follow the theme. */
+.topbar { background: var(--panel); }
+.tab .connector { background: color-mix(in srgb, var(--muted) 60%, transparent) !important; } /* !important: the app sets the dot colour inline */
+.tab.active { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.tab.active .connector { background: var(--accent) !important; }
+.topbar .icon-btn { border-color: var(--border); }
+/* With many tabs or a narrow window the tabs scroll, instead of pushing the Settings button off screen. */
+.tab-nav { flex: 0 1 auto; min-width: 0; scrollbar-width: none; }
+.widget-bar { flex-shrink: 0; }
+@media (max-width: 900px) {
+  .topbar { gap: 12px; padding: 0 12px; }
+  .wordmark { display: none; }
+  .tab:not(.active) > span:last-child { display: none; }
+}

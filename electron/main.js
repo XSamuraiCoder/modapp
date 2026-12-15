@@ -571,9 +571,10 @@ ipcMain.handle('mods:toggle', (event, { modId, id }) => {
 const shortText = (value, fallback) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 80) : fallback);
 
 // Shows what is about to be installed (name, author, source, permissions) and installs on confirmation.
-async function confirmAndCommit(staged, source) {
+// confirmed: nothing new to agree to (an ordinary update from the mod index), so no dialog.
+async function confirmAndCommit(staged, source, { confirmed = false } = {}) {
   const name = shortText(staged.manifest.name, staged.id);
-  try {
+  if (!confirmed) try {
     const permissions = Array.isArray(staged.manifest.permissions) ? staged.manifest.permissions : [];
     const { response } = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
@@ -739,7 +740,10 @@ async function modIndexWithState(options) {
   };
 }
 
-async function installFromIndex(id) {
+// quietUpdates: the request came from the app's own Update buttons, so an update that asks for no new
+// permissions replaces the installed mod without a dialog. New installs, updates wanting more access, and
+// modapp:// links (which any web page can open) still ask.
+async function installFromIndex(id, { quietUpdates = false } = {}) {
   if (typeof id !== 'string' || !MOD_ID_PATTERN.test(id)) throw new Error('invalid mod id');
   let entry = (await fetchModIndex()).mods.find((m) => m.id === id);
   if (!entry) entry = (await fetchModIndex({ force: true })).mods.find((m) => m.id === id);
@@ -763,7 +767,11 @@ async function installFromIndex(id) {
     fs.rmSync(path.dirname(zipPath), { recursive: true, force: true });
   }
   if (staged.id !== id) { staged.cleanup(); throw new Error('the zip holds a different mod'); }
-  const result = await confirmAndCommit(staged, `modapp mod index (${entry.name} ${entry.version})`);
+  const installed = discoverMods().find((mod) => mod.id === id);
+  const permissions = (value) => (Array.isArray(value) ? value : []);
+  const confirmed = quietUpdates && !!installed && compareVersions(entry.version, installed.version) > 0
+    && permissions(staged.manifest.permissions).every((p) => permissions(installed.permissions).includes(p));
+  const result = await confirmAndCommit(staged, `modapp mod index (${entry.name} ${entry.version})`, { confirmed });
   // Core can't be swapped under the running page: reload the window to start the new one.
   if (id === 'core' && !result.canceled) setTimeout(() => mainWindow?.webContents.reload(), 500);
   return result;
@@ -778,7 +786,7 @@ ipcMain.handle('mods:index', async (event, { modId, force }) => {
 ipcMain.handle('mods:installFromIndex', async (event, { modId, id }) => {
   const callerModId = validateModContext(event, modId);
   requireEnabledPermission(callerModId, 'mods.manage');
-  return installFromIndex(id);
+  return installFromIndex(id, { quietUpdates: true });
 });
 
 ipcMain.handle('mods:openSite', (event, { modId }) => {

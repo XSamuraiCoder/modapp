@@ -1,6 +1,6 @@
 # modapp
 
-**v3.9.2** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
+**v3.9.3** · Publisher: Akhilesh Gollapudi · [github.com/XSamuraiCoder/modapp](https://github.com/XSamuraiCoder/modapp) · [Docs](https://xsamuraicoder.github.io/modapp/) · [Get mods](https://xsamuraicoder.github.io/modapp/mods/)
 
 A lightweight desktop app where the bare engine is genuinely bare — a topbar
 and blank space, nothing else — and everything visible comes from mods. The
