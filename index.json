@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:06:04.275Z",
+  "updated": "2026-12-15T00:35:50.461Z",
   "mods": [
     {
       "id": "browser",
@@ -25,7 +25,7 @@
       ],
       "file": "mods/browser-1.3.1.zip",
       "size": 24901,
-      "sha256": "a3c5aeeab2c2ee755b5dd3fc0c7b1607f572acc3ea9d12f528790b8eefc75b75"
+      "sha256": "517ba8da34475b8b709a04a6cd8c5f88fdd0addeb09745c3e8979dcc1b282d2c"
     },
     {
       "id": "calendar",
@@ -43,7 +43,7 @@
       ],
       "file": "mods/calendar-1.2.1.zip",
       "size": 24824,
-      "sha256": "ecf555862617fe2e673cc4923405b1f038157aa9402c231985558ee92a38102f"
+      "sha256": "aac7cb4a909894a7b019aeda47bbc2b7ed248feb24f33169a83bbfb75a6ee5cb"
     },
     {
       "id": "core",
@@ -64,7 +64,7 @@
       ],
       "file": "mods/core-1.1.1.zip",
       "size": 30484,
-      "sha256": "6933fb4371fa521f5f7d16eaa082612914d65887955c982fa4576ba4a1136394"
+      "sha256": "9361f84e198b23922112f5d651b481f8b6a9ad0d6c736b6c42b52cffa26cf3e1"
     },
     {
       "id": "ide",
@@ -86,7 +86,7 @@
       ],
       "file": "mods/ide-2.1.1.zip",
       "size": 3105978,
-      "sha256": "ef9ec25961a004ae98fb6ae96d15222f4b829990363b2eabd964ab94d68f2c95"
+      "sha256": "78f56114bec2fbbc8d444042984544d7ed2162f798992d71181ad0a541da355e"
     },
     {
       "id": "modapp-messaging",
@@ -106,12 +106,12 @@
       ],
       "file": "mods/modapp-messaging-1.2.1.zip",
       "size": 19208,
-      "sha256": "ff445bf7fcc7bcc2d1603fc2b79a40361b11f9a4a84ef0bcff2b85210c8d8694"
+      "sha256": "5ddc6d1bd90a9137cdabcd4b6e0096e71b75735feacd36452053ffbc080496d8"
     },
     {
       "id": "music",
       "name": "Music",
-      "version": "3.0.1",
+      "version": "3.0.2",
       "author": "modapp",
       "description": "Your music library with playlists, system media controls (MPRIS / Windows media flyout), downloads (the tools are fetched for you) from Spotify, YouTube, SoundCloud, Bandcamp, Deezer, Apple Music and more (yt-dlp), and streaming services signed in with the Browser's session.",
       "icon": "music_note",
@@ -133,9 +133,9 @@
         "dialog.pick",
         "net.fetch"
       ],
-      "file": "mods/music-3.0.1.zip",
-      "size": 103716,
-      "sha256": "011bb91905f62bce91a9e2d9eff7542ad77cc66d8ec2da2f73efe4d16236729f"
+      "file": "mods/music-3.0.2.zip",
+      "size": 104194,
+      "sha256": "52cba3b94c55fc8a2f1f49501edc465519aafd046536c11166dd1373088987c2"
     },
     {
       "id": "notes",
@@ -156,7 +156,7 @@
       ],
       "file": "mods/notes-1.3.0.zip",
       "size": 6040,
-      "sha256": "8e977a18126588161153c52a390d1e4b36f816fe7fdceb963cbaf7291698e4f5"
+      "sha256": "f678962bd575f4e9887574787fa2660406b5ad6bc291c275fdc6242f0841d5c3"
     }
   ]
 }
