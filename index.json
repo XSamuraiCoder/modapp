@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T04:22:35.948Z",
+  "updated": "2026-12-15T04:42:40.250Z",
   "mods": [
     {
       "id": "browser",
@@ -69,13 +69,14 @@
     {
       "id": "files",
       "name": "Files",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "author": "modapp",
       "description": "A file manager for your folders, Google Drive and OneDrive, with search across the whole computer. Copy and move between them with progress.",
       "icon": "folder",
       "iconData": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMmRkNGJmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGU3NDkwIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9InVybCgjZykiLz48cGF0aCBkPSJNMTMgMjBhNCA0IDAgMCAxIDQtNGgxMGw1IDVoMTVhNCA0IDAgMCAxIDQgNHYxOWE0IDQgMCAwIDEtNCA0SDE3YTQgNCAwIDAgMS00LTR6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTEzIDI5aDM4IiBzdHJva2U9IiMwZTc0OTAiIHN0cm9rZS13aWR0aD0iMi41IiBvcGFjaXR5PSIuMzUiLz48L3N2Zz4K",
       "color": "#14a3a8",
       "minApp": "3.9.0",
+      "dependencies": {},
       "permissions": [
         "fs.ensure_dir",
         "fs.read",
@@ -87,9 +88,9 @@
         "workspace.access",
         "dialog.pick"
       ],
-      "file": "mods/files-1.5.2.zip",
-      "size": 29496,
-      "sha256": "02f0f7651073a9742964315f4881e55d306416c9539fd8241718dadf6f69325d"
+      "file": "mods/files-1.6.0.zip",
+      "size": 32117,
+      "sha256": "e5707005c8081e2c108f7cfa016839a92e2e07b8702013b7c05aaab64fb28702"
     },
     {
       "id": "ide",
