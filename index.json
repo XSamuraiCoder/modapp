@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T04:02:38.502Z",
+  "updated": "2026-12-15T04:20:43.554Z",
   "mods": [
     {
       "id": "browser",
@@ -69,7 +69,7 @@
     {
       "id": "files",
       "name": "Files",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "author": "modapp",
       "description": "A file manager for your folders, Google Drive and OneDrive, with search across the whole computer. Copy and move between them with progress.",
       "icon": "folder",
@@ -87,9 +87,9 @@
         "workspace.access",
         "dialog.pick"
       ],
-      "file": "mods/files-1.5.1.zip",
-      "size": 29309,
-      "sha256": "f39906d5fa7386fe562ca24e5d9cbb6139501856400d4304d02e74905ef4357b"
+      "file": "mods/files-1.5.2.zip",
+      "size": 29496,
+      "sha256": "02f0f7651073a9742964315f4881e55d306416c9539fd8241718dadf6f69325d"
     },
     {
       "id": "ide",
