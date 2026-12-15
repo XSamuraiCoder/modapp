@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download modapp</title>
+<link rel="icon" type="image/svg+xml" href="docs/_static/icon.svg">
 <meta name="description" content="Download modapp, a moddable desktop app, for Linux, Windows and macOS.">
 <script>
 // The docs used to live here: send old #section links to their new pages.
@@ -70,23 +71,34 @@ footer{margin-top:48px;color:var(--muted);font-size:14px}
 pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto;font:13.5px/1.5 ui-monospace,Consolas,monospace}
 h3{margin:36px 0 8px}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Material+Symbols+Outlined&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs/_static/modapp.css">
+<style>
+.site main h1,.site main h2,.site main h3{font-family:var(--font-display);letter-spacing:0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px}
+.btn{font-family:var(--font-body);border-radius:8px;border-color:var(--border);background:var(--panel)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.search{border-color:var(--border);border-radius:8px}
+.note{border-left-color:var(--warm)}
+
+.hero{padding:16px 0 36px}
+.logo-mark.big{width:96px;height:96px;margin:0 auto 22px;display:block}
+.card{padding:0;gap:0;overflow:hidden}
+.card h2{display:flex;align-items:center;gap:10px;margin:0;padding:14px 16px;background:var(--panel-2);border-bottom:1px solid var(--border);font-size:1.05rem}
+.card h2 .icon{font-size:22px;color:var(--accent)}
+.card ul{padding:14px 16px}
+.card.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+pre{background:var(--code);border:1px solid var(--border)}
+pre::before{content:'$ ';color:var(--warm)}
+</style>
 </head>
-<body>
-<header>
-  <div class="bar">
-    <a class="brand" href="./">modapp</a>
-    <nav aria-label="Site">
-      <a href="./" aria-current="page">Download</a>
-      <a href="docs/">Docs</a>
-      <a href="mods/">Mods</a>
-      <a href="https://github.com/XSamuraiCoder/modapp">GitHub</a>
-    </nav>
-  </div>
-</header>
+<body class="site">
+<header class="topbar"><a class="logo-wrap" href="./"><img class="logo-mark" src="docs/_static/icon.svg" alt=""><span class="wordmark">modapp</span></a><nav class="tab-nav" aria-label="Site"><a class="tab active" href="./" aria-current=page><i class="connector"></i><span class="icon" aria-hidden="true">download</span><span>Download</span></a><a class="tab" href="docs/"><i class="connector"></i><span class="icon" aria-hidden="true">menu_book</span><span>Docs</span></a><a class="tab" href="mods/"><i class="connector"></i><span class="icon" aria-hidden="true">extension</span><span>Mods</span></a><a class="tab" href="https://github.com/XSamuraiCoder/modapp"><i class="connector"></i><span class="icon" aria-hidden="true">code</span><span>GitHub</span></a></nav></header>
 <main>
   <div class="hero">
+    <img class="logo-mark big" src="docs/_static/icon.svg" alt="">
     <h1>Download modapp</h1>
-    <p class="lede">A desktop app that starts as a blank page. Add a browser, music, an editor, messaging and more as mods.</p>
+    <p class="lede">A desktop app that starts as a blank page. Add a browser, music, files, an editor and more as mods.</p>
     <a class="btn primary" id="main-button" href="https://github.com/XSamuraiCoder/modapp/releases/latest">Download the latest release</a>
     <div class="meta" id="version">Free for Linux, Windows and macOS</div>
   </div>
@@ -101,9 +113,9 @@ h3{margin:36px 0 8px}
 (() => {
   const REPO = 'https://github.com/XSamuraiCoder/modapp/releases';
   const SYSTEMS = [
-    { id: 'windows', name: 'Windows', files: [[/^modapp-Setup-.*\.exe$/, 'Installer (.exe)']] },
-    { id: 'mac', name: 'macOS', files: [[/-mac-arm64\.dmg$/, 'Apple Silicon (.dmg)'], [/-mac-x64\.dmg$/, 'Intel (.dmg)']] },
-    { id: 'linux', name: 'Linux', files: [[/\.AppImage$/, 'AppImage'], [/_amd64\.deb$/, 'Debian, Ubuntu (.deb)'], [/\.x86_64\.rpm$/, 'Fedora, openSUSE (.rpm)'], [/\.tar\.gz$/, 'Other distributions (.tar.gz)']] },
+    { id: 'windows', name: 'Windows', icon: 'desktop_windows', files: [[/^modapp-Setup-.*\.exe$/, 'Installer (.exe)']] },
+    { id: 'mac', name: 'macOS', icon: 'laptop_mac', files: [[/-mac-arm64\.dmg$/, 'Apple Silicon (.dmg)'], [/-mac-x64\.dmg$/, 'Intel (.dmg)']] },
+    { id: 'linux', name: 'Linux', icon: 'terminal', files: [[/\.AppImage$/, 'AppImage'], [/_amd64\.deb$/, 'Debian, Ubuntu (.deb)'], [/\.x86_64\.rpm$/, 'Fedora, openSUSE (.rpm)'], [/\.tar\.gz$/, 'Other distributions (.tar.gz)']] },
   ];
   const ua = navigator.userAgent;
   const mine = /Windows/.test(ua) ? 'windows' : /Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) ? 'mac' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
@@ -124,7 +136,11 @@ h3{margin:36px 0 8px}
         if (asset) item.append(el('span', '', `${Math.round(asset.size / 1048576)} MB`));
         list.append(item);
       }
-      card.append(el('h2', '', system.name), list);
+      const head = el('h2');
+      const mark = el('span', 'icon', system.icon);
+      mark.setAttribute('aria-hidden', 'true');
+      head.append(mark, system.name);
+      card.append(head, list);
       return card;
     }));
     const best = SYSTEMS.find((s) => s.id === mine);

@@ -1,2 +1,41 @@
 /* The theme keeps table cells on one line; let them wrap instead of scrolling. */
 .wy-table-responsive table td, .wy-table-responsive table th { white-space: normal; }
+
+.wy-body-for-nav,.wy-grid-for-nav,.wy-nav-content-wrap{background:transparent}
+.wy-nav-side{top:64px;background:var(--panel);border-right:1px solid var(--border);padding-bottom:64px}
+.wy-side-nav-search{background:transparent;margin:0;padding:14px 12px}
+.wy-side-nav-search>a{display:none}
+.wy-side-nav-search input[type=text]{background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:none;color:var(--text)}
+.wy-menu-vertical{padding:0 8px}
+.wy-menu-vertical p.caption{color:var(--muted);font:600 11px/1 var(--font-body);letter-spacing:.06em;padding:0 10px;margin-top:18px}
+.wy-menu-vertical a,.wy-menu-vertical li.current>a,.wy-menu-vertical li.toctree-l1.current>a,.wy-menu-vertical li.toctree-l2.current>a{background:transparent;border:0;border-radius:6px;color:var(--muted);padding-left:12px;font-size:13.5px}
+.wy-menu-vertical li.current,.wy-menu-vertical li.toctree-l1.current>a,.wy-menu-vertical li.toctree-l2.current li.toctree-l3>a{background:transparent;border:0}
+.wy-menu-vertical a:hover,.wy-menu-vertical li.current>a:hover,.wy-menu-vertical li.toctree-l1.current>a:hover{background:var(--panel-2);color:var(--text)}
+.wy-menu-vertical li.toctree-l1.current>a{background:rgba(59,130,246,.16);box-shadow:inset 0 0 0 1px rgba(59,130,246,.55);color:var(--text)}
+.wy-menu-vertical li.toctree-l2>a{padding-left:28px}
+.wy-menu-vertical button.toctree-expand{color:var(--muted)}
+.wy-nav-content{background:transparent;color:var(--text);max-width:860px}
+.rst-content h1,.rst-content h2,.rst-content h3,.rst-content .toctree-wrapper p.caption{font-family:var(--font-display);color:var(--text)}
+.rst-content a,.rst-content a:visited,.wy-breadcrumbs a{color:#7cacf8}
+.wy-breadcrumbs{color:var(--muted)}
+.rst-content hr,.wy-nav-content hr,footer hr{border-color:var(--border)}
+.rst-content code,.rst-content code.literal,.rst-content tt.literal{background:var(--panel-2);border:1px solid var(--border);border-radius:4px;color:var(--warm)}
+.rst-content a code{color:inherit}
+.rst-content div[class^=highlight],.rst-content pre.literal-block{border:1px solid var(--border);border-radius:8px;background:var(--code)}
+.rst-content .highlight{background:var(--code);color:var(--text)}
+.highlight .s2,.highlight .s1,.highlight .s{color:#a5d6a7}.highlight .nt,.highlight .k,.highlight .kd,.highlight .kc{color:#7cacf8}.highlight .c1,.highlight .cm{color:var(--muted)}.highlight .mi,.highlight .mf{color:var(--warm)}
+.highlight .p,.highlight .o,.highlight .nx,.highlight .err{color:var(--text);border:0}
+.wy-table-responsive table td,.wy-table-responsive table th,.rst-content table.docutils,.rst-content table.docutils td,.rst-content table.docutils th{border-color:var(--border)}
+.wy-table thead,.rst-content table.docutils thead,.rst-content table.docutils thead th{background:var(--panel-2);color:var(--text)}
+.rst-content table.docutils td{background:var(--panel)!important}
+.rst-content .admonition{background:var(--panel)}
+footer,.rst-content footer p{color:var(--muted)}
+.btn-neutral,.btn-neutral:visited{background:var(--panel)!important;border:1px solid var(--border);color:var(--text)!important;box-shadow:none;border-radius:8px}
+.wy-nav-top{background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:64px}
+.wy-nav-top a{color:var(--text)}
+.rst-versions{display:none}
+@media screen and (max-width:768px){.wy-nav-content-wrap{margin-left:0}}
+
+.wy-nav-side .wy-side-nav-search>a,.wy-nav-side .wy-side-nav-search>a.icon{display:none}
+.wy-menu-vertical li.current ul a,.wy-menu-vertical li.toctree-l1.current li.toctree-l2>a,.wy-menu-vertical li.toctree-l2.current li.toctree-l3>a{background:transparent!important;border:0!important;color:var(--muted)!important}
+.wy-menu-vertical li.current ul a:hover{background:var(--panel-2)!important;color:var(--text)!important}

@@ -1,0 +1,17 @@
+/* modapp's own look (the app's colours, fonts, logo and top bar), shared by the download page, mod site and docs. */
+:root{--bg:#121416;--panel:#1b1e22;--panel-2:#262a30;--border:#38404a;--line:#38404a;--text:#f3f0e7;--muted:#9da396;--accent:#3b82f6;--on-accent:#04070f;--warm:#f0a36b;--danger:#ff776d;--code:#0e1012;
+  --font-display:'Space Grotesk',system-ui,sans-serif;--font-body:'Inter',system-ui,sans-serif;color-scheme:dark}
+html body{margin:0;background-color:var(--bg);color:var(--text);font-family:var(--font-body);
+  background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:32px 32px}
+.icon{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:18px;line-height:1;white-space:nowrap;font-feature-settings:'liga';user-select:none}
+.topbar{position:sticky;top:0;z-index:300;box-sizing:border-box;height:64px;display:flex;align-items:center;gap:22px;padding:0 24px;background:var(--panel);border:0;border-bottom:1px solid var(--border);font:13px/1.2 var(--font-body)}
+.logo-wrap,.logo-wrap:visited,.logo-wrap:hover{display:flex;align-items:center;gap:12px;flex-shrink:0;color:var(--text);text-decoration:none}
+.logo-mark{width:32px;height:32px;display:block}
+.wordmark{font:700 17px/1 var(--font-display);letter-spacing:.02em}
+.tab-nav{display:flex;gap:2px;overflow-x:auto;min-width:0;scrollbar-width:none}
+.tab-nav .tab,.tab-nav .tab:visited{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:5px;color:var(--muted);text-decoration:none;font-weight:500;white-space:nowrap}
+.tab-nav .tab:hover{background:var(--panel-2);color:var(--text)}
+.tab-nav .tab.active{color:var(--text);background:rgba(59,130,246,.16);box-shadow:inset 0 0 0 1px rgba(59,130,246,.55)}
+.connector{width:6px;height:6px;border-radius:50%;background:rgba(157,163,150,.6);flex-shrink:0}
+.tab.active .connector{background:var(--accent)}
+@media (max-width:640px){.topbar{gap:12px;padding:0 12px}.wordmark,.tab .icon{display:none}}
