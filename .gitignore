@@ -57,3 +57,10 @@ secrets.txt
 remove-symlinks.ps1
 # mod index build (published to the index branch)
 dist-index/
+
+# Only Core lives in this repository; the other mods are published through the mod index.
+mods/*
+!mods/core/
+!mods/.retired.json
+# Generated from the local mods/ folder before start and build.
+public/js/mods.js

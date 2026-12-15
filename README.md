@@ -30,7 +30,8 @@ the **mod index**: Settings → Mods → Get mods, the home page on a fresh inst
 ## Mod index
 
 The index is the `index` branch of this repository: `index.json` plus `mods/<id>-<version>.zip`, generated
-from the `mods/` folder (everything except `core`):
+from your local `mods/` folder. Only `core` is kept in this repository; keep the other mods' folders in
+`mods/` before publishing, because a mod that is missing there drops out of the index:
 
 ```sh
 node scripts/build-mod-index.js            # build into dist-index/
